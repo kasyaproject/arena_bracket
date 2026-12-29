@@ -1,3 +1,4 @@
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { BilliardMatchMetadata } from '@/lib/game-profiles'
 import type { Match, Participant } from '@/types'
 
@@ -16,4 +17,9 @@ export interface BilliardMatchCardProps {
   onDragLeaveParticipant?: () => void
   onDropParticipant?: (targetParticipantId: string) => void
   onDragEndParticipant?: () => void
+  onTouchStartParticipant?: (
+    event: ReactPointerEvent<HTMLElement>,
+    participantId: string,
+    participantName: string,
+  ) => void
 }

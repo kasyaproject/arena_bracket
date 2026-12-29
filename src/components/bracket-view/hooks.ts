@@ -1,6 +1,13 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Match, MatchGame, Participant } from '@/types'
 import { getMatchGamesForMatch, getRoundLabel } from '@/utils/bracket'
+
+export interface TouchSeedGhost {
+  name: string
+  x: number
+  y: number
+}
 
 export interface BracketConnector {
   id: string
@@ -31,11 +38,20 @@ export function useBracketView(
 ) {
   const [draggingParticipantId, setDraggingParticipantId] = useState<string | null>(null)
   const [dragOverParticipantId, setDragOverParticipantId] = useState<string | null>(null)
+  const [touchSeedGhost, setTouchSeedGhost] = useState<TouchSeedGhost | null>(null)
   const [connectors, setConnectors] = useState<BracketConnector[]>([])
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 })
 
   const roundsContainerRef = useRef<HTMLDivElement | null>(null)
   const matchElementMapRef = useRef<Map<string, HTMLDivElement>>(new Map())
+  const touchSeedRef = useRef<{
+    sourceId: string
+    name: string
+    startX: number
+    startY: number
+    moved: boolean
+    targetId: string | null
+  } | null>(null)
 
   const participantMap = useMemo(
     () => new Map(participants.map((participant) => [participant.id, participant])),
@@ -188,6 +204,77 @@ export function useBracketView(
     setDragOverParticipantId(null)
   }
 
+  function handleTouchStartParticipant(
+    event: ReactPointerEvent<HTMLElement>,
+    participantId: string,
+    participantName: string,
+  ) {
+    if (event.pointerType === 'mouse' || !onSwapParticipants) return
+    touchSeedRef.current = {
+      sourceId: participantId,
+      name: participantName,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+      targetId: null,
+    }
+  }
+
+  useEffect(() => {
+    function handleWindowPointerMove(event: PointerEvent) {
+      const session = touchSeedRef.current
+      if (!session) return
+
+      const dx = event.clientX - session.startX
+      const dy = event.clientY - session.startY
+      if (!session.moved && Math.hypot(dx, dy) > 8) {
+        session.moved = true
+        setDraggingParticipantId(session.sourceId)
+      }
+
+      if (!session.moved) return
+      event.preventDefault()
+
+      setTouchSeedGhost({
+        name: session.name,
+        x: event.clientX,
+        y: event.clientY,
+      })
+
+      const targetEl = document.elementFromPoint(event.clientX, event.clientY)
+      const rowEl = targetEl?.closest<HTMLElement>('[data-seed-participant-id]')
+      const targetId = rowEl?.dataset.seedParticipantId ?? null
+      const validTarget = targetId && targetId !== session.sourceId ? targetId : null
+
+      session.targetId = validTarget
+      setDragOverParticipantId(validTarget)
+    }
+
+    function handleWindowPointerUp() {
+      const session = touchSeedRef.current
+      if (!session) return
+      touchSeedRef.current = null
+
+      if (session.moved && session.targetId && session.targetId !== session.sourceId) {
+        onSwapParticipants?.(session.sourceId, session.targetId)
+      }
+
+      setDraggingParticipantId(null)
+      setDragOverParticipantId(null)
+      setTouchSeedGhost(null)
+    }
+
+    window.addEventListener('pointermove', handleWindowPointerMove, { passive: false })
+    window.addEventListener('pointerup', handleWindowPointerUp)
+    window.addEventListener('pointercancel', handleWindowPointerUp)
+
+    return () => {
+      window.removeEventListener('pointermove', handleWindowPointerMove)
+      window.removeEventListener('pointerup', handleWindowPointerUp)
+      window.removeEventListener('pointercancel', handleWindowPointerUp)
+    }
+  }, [onSwapParticipants])
+
   return {
     participantMap,
     isDoubleElim,
@@ -202,10 +289,12 @@ export function useBracketView(
     canvasSize,
     draggingParticipantId,
     dragOverParticipantId,
+    touchSeedGhost,
     handleDragStart,
     handleDragOver,
     handleDragLeave,
     handleDrop,
     handleDragEnd,
+    handleTouchStartParticipant,
   }
 }

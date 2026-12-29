@@ -19,18 +19,20 @@ export function ParticipantsGrid({ participants }: ParticipantsGridProps) {
         </h2>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-4">
         {sortedParticipants.map((participant) => (
           <div
             key={participant.id}
-            className="flex min-h-14 items-center gap-3 rounded-md border border-slate-800 bg-slate-900 px-3.5 py-3"
+            className="flex min-h-12 items-center gap-2.5 rounded-md border border-slate-800 bg-slate-900 px-2.5 py-2.5 sm:min-h-14 sm:gap-3 sm:px-3.5 sm:py-3"
           >
             <ParticipantAvatar
               name={participant.name}
               logoUrl={participant.logoUrl}
               size="md"
             />
-            <span className="truncate text-sm font-semibold text-white">{participant.name}</span>
+            <span className="truncate text-xs font-semibold text-white sm:text-sm">
+              {participant.name}
+            </span>
           </div>
         ))}
       </div>

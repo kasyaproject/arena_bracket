@@ -147,3 +147,54 @@ html[data-theme='light'] .bg-rose-600\/90 {
 ::view-transition-new(root) {
   z-index: 9999;
 }
+
+/* Billiard ball DnD enter / exit / pickup animations */
+@keyframes ball-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.45) rotate(-35deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.12) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes ball-pop-out {
+  0% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.35) rotate(25deg);
+  }
+}
+
+@keyframes ball-ghost-pickup {
+  0% {
+    opacity: 0.6;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.22);
+  }
+}
+
+.animate-ball-in {
+  animation: ball-pop-in 260ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.animate-ball-out {
+  animation: ball-pop-out 150ms ease-in forwards;
+  pointer-events: none;
+}
+
+.animate-ball-ghost {
+  animation: ball-ghost-pickup 160ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}

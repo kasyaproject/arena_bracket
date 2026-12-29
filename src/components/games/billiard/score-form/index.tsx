@@ -33,14 +33,20 @@ export function BilliardScoreForm({
     recordedRacks,
     activeRack,
     selectedRackNumber,
+    tapTargetSide,
+    setTapTargetSide,
     unlockedRackNumbers,
+    draggingBall,
     setDraggingBall,
     dragOverZone,
     setDragOverZone,
+    touchGhost,
+    registerBallNode,
     errorMessage,
     handleSelectRack,
-    movePoolBallToZone,
-    handleRemoveSnookerBall,
+    handleTapTableBall,
+    handleTapPlayerBall,
+    handleBallPointerDown,
     handleDropOnZone,
     handleDragEnd,
     handleSetRackWinner,
@@ -64,7 +70,7 @@ export function BilliardScoreForm({
     : []
 
   return (
-    <form onSubmit={handleSubmit} className="max-h-[78vh] space-y-4 overflow-y-auto pr-1">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <Input
         label="Nomor Meja"
         placeholder="Meja 1 / TV Table"
@@ -73,46 +79,43 @@ export function BilliardScoreForm({
       />
 
       {/* Live Auto-computed Scoreboard */}
-      <div className="flex items-center justify-between gap-4 rounded-xl border border-emerald-900/60 bg-emerald-950/25 px-5 py-3.5">
+      <div className="flex items-center justify-between gap-2 rounded-md border border-emerald-900/60 bg-emerald-950/25 px-3 py-3 sm:gap-4 sm:px-5 sm:py-3.5">
         <div className="min-w-0 flex-1">
-          <p className={cn('truncate text-sm font-semibold', aWon ? 'text-emerald-300' : 'text-white')}>
+          <p className={cn('truncate text-xs font-semibold sm:text-sm', aWon ? 'text-emerald-300' : 'text-white')}>
             {participantA.name}
           </p>
-          <p className="text-[11px] text-slate-400">Seed #{participantA.seed}</p>
         </div>
 
         <div className="flex shrink-0 flex-col items-center">
-          <div className="flex items-center gap-2 rounded-lg bg-slate-900/90 px-4 py-1.5 font-mono text-xl font-bold text-emerald-300">
+          <div className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1 font-mono text-lg font-bold text-emerald-300 sm:px-4 sm:py-1.5 sm:text-xl">
             <span>{scoreA}</span>
             <span className="text-slate-600">-</span>
             <span>{scoreB}</span>
           </div>
-          <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+          <span className="mt-1 font-mono text-[10px] font-medium uppercase tracking-wider text-slate-400">
             Race to {raceTo}
           </span>
         </div>
 
         <div className="min-w-0 flex-1 text-right">
-          <p className={cn('truncate text-sm font-semibold', bWon ? 'text-emerald-300' : 'text-white')}>
+          <p className={cn('truncate text-xs font-semibold sm:text-sm', bWon ? 'text-emerald-300' : 'text-white')}>
             {participantB.name}
           </p>
-          <p className="text-[11px] text-slate-400">Seed #{participantB.seed}</p>
         </div>
       </div>
 
-      {/* Horizontal Rack Cards Selector */}
+      {/* Rack Cards Selector */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
             Pilih {unitLabel} ({discipline})
           </p>
           <span className="text-[11px] text-slate-400">
-            Selesaikan {unitLabel.toLowerCase()} sebelumnya untuk membuka {unitLabel.toLowerCase()}{' '}
-            berikutnya
+            Selesaikan {unitLabel.toLowerCase()} sebelumnya untuk membuka berikutnya
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
           {racks.map((rack) => {
             const isUnlocked = unlockedRackNumbers.has(rack.rackNumber)
             const isSelected = selectedRackNumber === rack.rackNumber
@@ -172,17 +175,16 @@ export function BilliardScoreForm({
         </div>
       </div>
 
-      {/* Drag & Drop potted balls editor — shown when a rack card is selected */}
+      {/* Drag & Drop / Tap potted balls editor — shown when a rack card is selected */}
       {activeRack ? (
-        <div className="space-y-3 rounded-xl border border-emerald-900/60 bg-slate-950/70 p-4">
+        <div className="space-y-3 rounded-md border border-emerald-900/60 bg-slate-950/70 p-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
                 Input Bola — {unitLabel} {activeRack.rackNumber}
               </p>
               <p className="text-[11px] text-slate-400">
-                Drag &amp; drop bola ke kotak pemain (tarik balik ke meja atau klik bola untuk
-                batal).
+                Tap bola atau drag &amp; drop ke pemain (tap bola pemain untuk batal).
               </p>
             </div>
             <button
@@ -194,8 +196,37 @@ export function BilliardScoreForm({
             </button>
           </div>
 
+          {/* Touch-friendly active player selector for tap-to-pot */}
+          <div className="grid grid-cols-2 gap-1.5 rounded-md border border-slate-800 bg-slate-900 p-1">
+            <button
+              type="button"
+              onClick={() => setTapTargetSide('A')}
+              className={cn(
+                'truncate rounded-sm px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                tapTargetSide === 'A'
+                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
+                  : 'text-slate-400 hover:text-slate-200',
+              )}
+            >
+              Tap → {participantA.name}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTapTargetSide('B')}
+              className={cn(
+                'truncate rounded-sm px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                tapTargetSide === 'B'
+                  ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/50'
+                  : 'text-slate-400 hover:text-slate-200',
+              )}
+            >
+              Tap → {participantB.name}
+            </button>
+          </div>
+
           {/* Table / available balls tray */}
           <div
+            data-ball-drop-zone="table"
             onDragOver={(event) => {
               event.preventDefault()
               setDragOverZone('table')
@@ -203,68 +234,92 @@ export function BilliardScoreForm({
             onDragLeave={() => setDragOverZone((prev) => (prev === 'table' ? null : prev))}
             onDrop={(event) => {
               event.preventDefault()
-              handleDropOnZone('table')
+              handleDropOnZone('table', { x: event.clientX, y: event.clientY })
             }}
             className={cn(
-              'rounded-xl border border-dashed p-3 transition-colors',
+              'rounded-md border border-dashed p-3 transition-all duration-200',
               dragOverZone === 'table'
-                ? 'border-slate-400 bg-slate-800/60'
+                ? 'scale-[1.01] border-slate-400 bg-slate-800/60'
                 : 'border-emerald-900/60 bg-emerald-950/25',
             )}
           >
             <p className="mb-2 text-center text-[10px] font-medium uppercase tracking-wider text-emerald-400/80">
               {isSnooker
-                ? 'Bola Snooker (tarik ke pemain)'
+                ? 'Bola Snooker (tarik atau tap ke pemain)'
                 : `Bola di Meja (${remainingPoolBalls.length})`}
             </p>
 
             {isSnooker ? (
-              <div className="flex flex-wrap justify-center gap-2.5">
-                {SNOOKER_BALL_KEYS.map((ballKey) => (
-                  <div
-                    key={ballKey}
-                    draggable
-                    onDragStart={(event) => {
-                      event.dataTransfer.effectAllowed = 'copyMove'
-                      event.dataTransfer.setData('text/plain', ballKey)
-                      setDraggingBall({ ballKey, from: 'table' })
-                    }}
-                    onDragEnd={handleDragEnd}
-                    title={`Tarik bola ${ballKey} (+${SNOOKER_BALL_POINTS[ballKey]} poin)`}
-                    className="flex cursor-grab flex-col items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/80 p-1.5 transition-transform hover:scale-110 hover:border-emerald-400/60 active:cursor-grabbing"
-                  >
-                    <img
-                      src={SNOOKER_BALL_ASSETS[ballKey]}
-                      alt={`Bola ${ballKey}`}
-                      draggable={false}
-                      className="h-9 w-9 select-none"
-                    />
-                    <span className="font-mono text-[10px] text-slate-400">
-                      +{SNOOKER_BALL_POINTS[ballKey]}
-                    </span>
-                  </div>
-                ))}
+              <div className="flex flex-wrap justify-center gap-2">
+                {SNOOKER_BALL_KEYS.map((ballKey) => {
+                  const isDraggingThis =
+                    draggingBall?.from === 'table' && draggingBall.ballKey === ballKey
+                  return (
+                    <button
+                      key={ballKey}
+                      ref={(node) => registerBallNode(`table:${ballKey}`, node)}
+                      type="button"
+                      draggable
+                      onPointerDown={(event) =>
+                        handleBallPointerDown(event, { ballKey, from: 'table' })
+                      }
+                      onClick={() => handleTapTableBall(ballKey)}
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = 'copyMove'
+                        event.dataTransfer.setData('text/plain', ballKey)
+                        setDraggingBall({ ballKey, from: 'table' })
+                      }}
+                      onDragEnd={handleDragEnd}
+                      title={`Tap atau tarik bola ${ballKey} (+${SNOOKER_BALL_POINTS[ballKey]} poin)`}
+                      className={cn(
+                        'flex touch-none cursor-grab flex-col items-center gap-1 rounded-md border border-slate-800 bg-slate-900/80 p-1.5 transition-all duration-200 hover:scale-105 hover:border-emerald-400/60 active:scale-95 active:cursor-grabbing',
+                        isDraggingThis && 'scale-75 opacity-30',
+                      )}
+                    >
+                      <img
+                        src={SNOOKER_BALL_ASSETS[ballKey]}
+                        alt={`Bola ${ballKey}`}
+                        draggable={false}
+                        className="h-9 w-9 select-none"
+                      />
+                      <span className="font-mono text-[10px] text-slate-400">
+                        +{SNOOKER_BALL_POINTS[ballKey]}
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
             ) : remainingPoolBalls.length === 0 ? (
               <p className="py-2 text-center text-xs italic text-slate-500">
-                Semua bola sudah masuk kantong. Tarik bola ke sini untuk mengembalikan ke meja.
+                Semua bola sudah masuk kantong. Tarik atau tap bola di kotak pemain untuk mengembalikan ke meja.
               </p>
             ) : (
-              <div className="flex flex-wrap justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
                 {remainingPoolBalls.map((ballNum) => {
                   const key = String(ballNum)
+                  const isDraggingThis =
+                    draggingBall?.from === 'table' && draggingBall.ballKey === key
                   return (
-                    <div
+                    <button
                       key={ballNum}
+                      ref={(node) => registerBallNode(`table:${key}`, node)}
+                      type="button"
                       draggable
+                      onPointerDown={(event) =>
+                        handleBallPointerDown(event, { ballKey: key, from: 'table' })
+                      }
+                      onClick={() => handleTapTableBall(key)}
                       onDragStart={(event) => {
                         event.dataTransfer.effectAllowed = 'move'
                         event.dataTransfer.setData('text/plain', key)
                         setDraggingBall({ ballKey: key, from: 'table' })
                       }}
                       onDragEnd={handleDragEnd}
-                      title={`Tarik Bola ${ballNum} ke pemain`}
-                      className="cursor-grab rounded-full p-0.5 transition-transform hover:scale-115 active:cursor-grabbing"
+                      title={`Tap atau tarik Bola ${ballNum} ke pemain`}
+                      className={cn(
+                        'touch-none cursor-grab rounded-full p-0.5 transition-all duration-200 hover:scale-110 active:scale-95 active:cursor-grabbing',
+                        isDraggingThis && 'scale-75 opacity-25',
+                      )}
                     >
                       <img
                         src={POOL_BALL_ASSETS[ballNum as keyof typeof POOL_BALL_ASSETS]}
@@ -272,7 +327,7 @@ export function BilliardScoreForm({
                         draggable={false}
                         className="h-9 w-9 select-none"
                       />
-                    </div>
+                    </button>
                   )
                 })}
               </div>
@@ -282,6 +337,7 @@ export function BilliardScoreForm({
           {/* Player Drop Zones */}
           <div className="grid gap-3 sm:grid-cols-2">
             <div
+              data-ball-drop-zone="A"
               onDragOver={(event) => {
                 event.preventDefault()
                 setDragOverZone('A')
@@ -289,12 +345,12 @@ export function BilliardScoreForm({
               onDragLeave={() => setDragOverZone((prev) => (prev === 'A' ? null : prev))}
               onDrop={(event) => {
                 event.preventDefault()
-                handleDropOnZone('A')
+                handleDropOnZone('A', { x: event.clientX, y: event.clientY })
               }}
               className={cn(
-                'min-h-24 rounded-xl border-2 border-dashed p-3 transition-all',
+                'min-h-24 rounded-md border-2 border-dashed p-3 transition-all duration-200',
                 dragOverZone === 'A'
-                  ? 'border-emerald-400 bg-emerald-500/15'
+                  ? 'scale-[1.01] border-emerald-400 bg-emerald-500/15'
                   : 'border-slate-800 bg-slate-900/70',
               )}
             >
@@ -314,41 +370,53 @@ export function BilliardScoreForm({
                     Jatuhkan bola {participantA.name} di sini...
                   </span>
                 ) : (
-                  activeRack.pottedByA.map((key, idx) => (
-                    <div
-                      key={`${key}-${idx}`}
-                      draggable
-                      onDragStart={(event) => {
-                        event.dataTransfer.effectAllowed = 'move'
-                        event.dataTransfer.setData('text/plain', key)
-                        setDraggingBall({ ballKey: key, from: 'A', index: idx })
-                      }}
-                      onDragEnd={handleDragEnd}
-                      onClick={() =>
-                        isSnooker
-                          ? handleRemoveSnookerBall('A', idx)
-                          : movePoolBallToZone(key, 'table')
-                      }
-                      title="Tarik ke pemain lain / meja, atau klik untuk hapus"
-                      className="cursor-grab transition-transform hover:scale-110 active:cursor-grabbing"
-                    >
-                      <img
-                        src={
-                          isSnooker
-                            ? SNOOKER_BALL_ASSETS[key as keyof typeof SNOOKER_BALL_ASSETS]
-                            : POOL_BALL_ASSETS[Number(key) as keyof typeof POOL_BALL_ASSETS]
+                  activeRack.pottedByA.map((key, idx) => {
+                    const isDraggingThis =
+                      draggingBall?.from === 'A' &&
+                      draggingBall.ballKey === key &&
+                      draggingBall.index === idx
+                    const token = isSnooker ? `A:${key}:${idx}` : `A:${key}`
+                    return (
+                      <button
+                        key={`${key}-${idx}`}
+                        ref={(node) => registerBallNode(token, node)}
+                        type="button"
+                        draggable
+                        onPointerDown={(event) =>
+                          handleBallPointerDown(event, { ballKey: key, from: 'A', index: idx })
                         }
-                        alt={`Bola ${key}`}
-                        draggable={false}
-                        className="h-8 w-8 select-none"
-                      />
-                    </div>
-                  ))
+                        onDragStart={(event) => {
+                          event.dataTransfer.effectAllowed = 'move'
+                          event.dataTransfer.setData('text/plain', key)
+                          setDraggingBall({ ballKey: key, from: 'A', index: idx })
+                        }}
+                        onDragEnd={handleDragEnd}
+                        onClick={() => handleTapPlayerBall('A', key, idx)}
+                        title="Tarik ke pemain lain / meja, atau tap untuk hapus"
+                        className={cn(
+                          'touch-none cursor-grab transition-all duration-200 hover:scale-110 active:scale-95 active:cursor-grabbing',
+                          isDraggingThis && 'scale-75 opacity-25',
+                        )}
+                      >
+                        <img
+                          src={
+                            isSnooker
+                              ? SNOOKER_BALL_ASSETS[key as keyof typeof SNOOKER_BALL_ASSETS]
+                              : POOL_BALL_ASSETS[Number(key) as keyof typeof POOL_BALL_ASSETS]
+                          }
+                          alt={`Bola ${key}`}
+                          draggable={false}
+                          className="h-8 w-8 select-none"
+                        />
+                      </button>
+                    )
+                  })
                 )}
               </div>
             </div>
 
             <div
+              data-ball-drop-zone="B"
               onDragOver={(event) => {
                 event.preventDefault()
                 setDragOverZone('B')
@@ -356,12 +424,12 @@ export function BilliardScoreForm({
               onDragLeave={() => setDragOverZone((prev) => (prev === 'B' ? null : prev))}
               onDrop={(event) => {
                 event.preventDefault()
-                handleDropOnZone('B')
+                handleDropOnZone('B', { x: event.clientX, y: event.clientY })
               }}
               className={cn(
-                'min-h-24 rounded-xl border-2 border-dashed p-3 transition-all',
+                'min-h-24 rounded-md border-2 border-dashed p-3 transition-all duration-200',
                 dragOverZone === 'B'
-                  ? 'border-amber-400 bg-amber-500/15'
+                  ? 'scale-[1.01] border-amber-400 bg-amber-500/15'
                   : 'border-slate-800 bg-slate-900/70',
               )}
             >
@@ -379,36 +447,47 @@ export function BilliardScoreForm({
                     Jatuhkan bola {participantB.name} di sini...
                   </span>
                 ) : (
-                  activeRack.pottedByB.map((key, idx) => (
-                    <div
-                      key={`${key}-${idx}`}
-                      draggable
-                      onDragStart={(event) => {
-                        event.dataTransfer.effectAllowed = 'move'
-                        event.dataTransfer.setData('text/plain', key)
-                        setDraggingBall({ ballKey: key, from: 'B', index: idx })
-                      }}
-                      onDragEnd={handleDragEnd}
-                      onClick={() =>
-                        isSnooker
-                          ? handleRemoveSnookerBall('B', idx)
-                          : movePoolBallToZone(key, 'table')
-                      }
-                      title="Tarik ke pemain lain / meja, atau klik untuk hapus"
-                      className="cursor-grab transition-transform hover:scale-110 active:cursor-grabbing"
-                    >
-                      <img
-                        src={
-                          isSnooker
-                            ? SNOOKER_BALL_ASSETS[key as keyof typeof SNOOKER_BALL_ASSETS]
-                            : POOL_BALL_ASSETS[Number(key) as keyof typeof POOL_BALL_ASSETS]
+                  activeRack.pottedByB.map((key, idx) => {
+                    const isDraggingThis =
+                      draggingBall?.from === 'B' &&
+                      draggingBall.ballKey === key &&
+                      draggingBall.index === idx
+                    const token = isSnooker ? `B:${key}:${idx}` : `B:${key}`
+                    return (
+                      <button
+                        key={`${key}-${idx}`}
+                        ref={(node) => registerBallNode(token, node)}
+                        type="button"
+                        draggable
+                        onPointerDown={(event) =>
+                          handleBallPointerDown(event, { ballKey: key, from: 'B', index: idx })
                         }
-                        alt={`Bola ${key}`}
-                        draggable={false}
-                        className="h-8 w-8 select-none"
-                      />
-                    </div>
-                  ))
+                        onDragStart={(event) => {
+                          event.dataTransfer.effectAllowed = 'move'
+                          event.dataTransfer.setData('text/plain', key)
+                          setDraggingBall({ ballKey: key, from: 'B', index: idx })
+                        }}
+                        onDragEnd={handleDragEnd}
+                        onClick={() => handleTapPlayerBall('B', key, idx)}
+                        title="Tarik ke pemain lain / meja, atau tap untuk hapus"
+                        className={cn(
+                          'touch-none cursor-grab transition-all duration-200 hover:scale-110 active:scale-95 active:cursor-grabbing',
+                          isDraggingThis && 'scale-75 opacity-25',
+                        )}
+                      >
+                        <img
+                          src={
+                            isSnooker
+                              ? SNOOKER_BALL_ASSETS[key as keyof typeof SNOOKER_BALL_ASSETS]
+                              : POOL_BALL_ASSETS[Number(key) as keyof typeof POOL_BALL_ASSETS]
+                          }
+                          alt={`Bola ${key}`}
+                          draggable={false}
+                          className="h-8 w-8 select-none"
+                        />
+                      </button>
+                    )
+                  })
                 )}
               </div>
             </div>
@@ -488,18 +567,38 @@ export function BilliardScoreForm({
         </div>
       ) : null}
 
-      <div className="flex justify-end gap-2 pt-2">
-        <Button variant="secondary" onClick={onClose} disabled={isSaving}>
+      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+        <Button variant="secondary" onClick={onClose} disabled={isSaving} className="w-full sm:w-auto">
           Batal
         </Button>
         <Button
           type="submit"
           isLoading={isSaving}
-          className="bg-emerald-600 hover:bg-emerald-500"
+          className="w-full bg-emerald-600 hover:bg-emerald-500 sm:w-auto"
         >
           {winnerId ? 'Simpan & Selesaikan Match' : 'Simpan Skor LIVE'}
         </Button>
       </div>
+
+      {/* Floating rolling ball ghost for mobile touch Drag & Drop */}
+      {touchGhost ? (
+        <div
+          className="animate-ball-ghost pointer-events-none fixed z-[70] drop-shadow-2xl"
+          style={{ left: touchGhost.x, top: touchGhost.y }}
+          aria-hidden="true"
+        >
+          <img
+            src={
+              isSnooker
+                ? SNOOKER_BALL_ASSETS[touchGhost.ballKey as keyof typeof SNOOKER_BALL_ASSETS]
+                : POOL_BALL_ASSETS[Number(touchGhost.ballKey) as keyof typeof POOL_BALL_ASSETS]
+            }
+            alt=""
+            className="h-10 w-10"
+            style={{ transform: `rotate(${touchGhost.rotation}deg)` }}
+          />
+        </div>
+      ) : null}
     </form>
   )
 }

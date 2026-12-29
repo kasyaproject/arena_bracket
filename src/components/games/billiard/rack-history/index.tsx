@@ -22,10 +22,10 @@ export function BilliardRackHistory({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950/70">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-slate-800/80 bg-slate-900/70 px-3 py-2 text-[11px] font-semibold text-slate-400">
+    <div className="overflow-hidden rounded-md border border-slate-800 bg-slate-950/70">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-slate-800/80 bg-slate-900/70 px-2.5 py-2 text-[10px] font-semibold text-slate-400 sm:px-3 sm:text-[11px]">
         <span className="truncate text-emerald-300">{participantAName}</span>
-        <span className="px-3 text-center uppercase tracking-wider text-slate-500">
+        <span className="px-2 text-center uppercase tracking-wider text-slate-500 sm:px-3">
           {isSnooker ? 'Frame' : 'Rack'}
         </span>
         <span className="truncate text-right text-amber-300">{participantBName}</span>
@@ -57,16 +57,16 @@ export function BilliardRackHistory({
                   : undefined
               }
               className={cn(
-                'grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-3 py-2.5 transition-colors',
+                'grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-2 py-2 transition-colors sm:gap-3 sm:px-3 sm:py-2.5',
                 onSelectRack && 'cursor-pointer hover:bg-slate-800/50',
                 isSelected && 'bg-emerald-500/10',
               )}
             >
               {/* Left side: W/L badge + Player A balls */}
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                 <span
                   className={cn(
-                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold',
+                    'flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-[10px] font-bold sm:h-6 sm:w-6 sm:text-xs',
                     aWon && 'bg-emerald-600 text-white',
                     bWon && 'bg-rose-700/85 text-rose-100',
                     !hasWinner && 'bg-slate-800 text-slate-500',
@@ -75,7 +75,7 @@ export function BilliardRackHistory({
                   {aWon ? 'W' : bWon ? 'L' : '-'}
                 </span>
 
-                <div className="flex min-w-0 flex-wrap items-center gap-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-0.5 sm:gap-1">
                   {rack.pottedByA.length === 0 ? (
                     <span className="text-[11px] text-slate-600">-</span>
                   ) : (
@@ -88,7 +88,7 @@ export function BilliardRackHistory({
                             : POOL_BALL_ASSETS[Number(key) as keyof typeof POOL_BALL_ASSETS]
                         }
                         alt={`Bola ${key}`}
-                        className="h-6 w-6"
+                        className="h-5 w-5 sm:h-6 sm:w-6"
                       />
                     ))
                   )}
@@ -97,8 +97,13 @@ export function BilliardRackHistory({
 
               {/* Center: Rack/Frame label (+ snooker points) */}
               <div className="shrink-0 text-center">
-                <span className="block font-mono text-xs font-semibold text-slate-300">
-                  {isSnooker ? `Frame ${rack.rackNumber}` : `Rack ${rack.rackNumber}`}
+                <span className="block font-mono text-[11px] font-semibold text-slate-300 sm:text-xs">
+                  <span className="sm:hidden">
+                    {isSnooker ? `F${rack.rackNumber}` : `R${rack.rackNumber}`}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {isSnooker ? `Frame ${rack.rackNumber}` : `Rack ${rack.rackNumber}`}
+                  </span>
                 </span>
                 {isSnooker && (snookerPtsA! > 0 || snookerPtsB! > 0) ? (
                   <span className="block font-mono text-[10px] text-slate-400">
@@ -108,8 +113,8 @@ export function BilliardRackHistory({
               </div>
 
               {/* Right side: Player B balls + W/L badge */}
-              <div className="flex min-w-0 items-center justify-end gap-2.5">
-                <div className="flex min-w-0 flex-wrap items-center justify-end gap-1">
+              <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2.5">
+                <div className="flex min-w-0 flex-wrap items-center justify-end gap-0.5 sm:gap-1">
                   {rack.pottedByB.length === 0 ? (
                     <span className="text-[11px] text-slate-600">-</span>
                   ) : (
@@ -122,7 +127,7 @@ export function BilliardRackHistory({
                             : POOL_BALL_ASSETS[Number(key) as keyof typeof POOL_BALL_ASSETS]
                         }
                         alt={`Bola ${key}`}
-                        className="h-6 w-6"
+                        className="h-5 w-5 sm:h-6 sm:w-6"
                       />
                     ))
                   )}
@@ -130,7 +135,7 @@ export function BilliardRackHistory({
 
                 <span
                   className={cn(
-                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold',
+                    'flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-[10px] font-bold sm:h-6 sm:w-6 sm:text-xs',
                     bWon && 'bg-emerald-600 text-white',
                     aWon && 'bg-rose-700/85 text-rose-100',
                     !hasWinner && 'bg-slate-800 text-slate-500',

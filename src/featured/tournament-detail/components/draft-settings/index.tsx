@@ -84,9 +84,9 @@ export function DraftSettings({ tournament, isBusy, onUpdateSettings }: DraftSet
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+    <div className="space-y-4 rounded-md border border-slate-800 bg-slate-900 p-4 sm:p-5">
       <div>
-        <h2 className="text-base font-semibold text-white">
+        <h2 className="font-display text-base font-bold uppercase tracking-wider text-white">
           {isBilliard ? 'Pengaturan Turnamen Billiard' : 'Pengaturan Skor & Bracket'}
         </h2>
         <p className="mt-0.5 text-xs text-slate-400">

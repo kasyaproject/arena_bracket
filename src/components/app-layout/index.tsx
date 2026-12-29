@@ -45,9 +45,9 @@ export function AppLayout() {
         onMouseLeave={closeGameMenu}
         className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md"
       >
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="group flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-indigo-500 text-white transition-colors group-hover:bg-indigo-400">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+          <Link to="/" className="group flex min-w-0 items-center gap-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-indigo-500 text-white transition-colors group-hover:bg-indigo-400">
               <svg
                 className="h-4 w-4"
                 viewBox="0 0 24 24"
@@ -64,12 +64,12 @@ export function AppLayout() {
                 <path d="M14 12h6" />
               </svg>
             </span>
-            <span className="font-display text-lg font-extrabold uppercase tracking-wider text-white">
+            <span className="font-display truncate text-base font-extrabold uppercase tracking-wider text-white sm:text-lg">
               Arena<span className="text-indigo-500">Bracket</span>
             </span>
           </Link>
 
-          <nav className="flex items-center gap-5">
+          <nav className="flex shrink-0 items-center gap-2.5 sm:gap-5">
             {/* Navbar-style Game hover trigger */}
             <div onMouseEnter={openGameMenu} className="flex h-14 items-center">
               <button
@@ -220,7 +220,7 @@ export function AppLayout() {
                   </button>
                 </div>
 
-                <div className="grid max-h-[60vh] grid-cols-2 gap-2.5 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4">
+                <div className="grid max-h-[55dvh] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4">
                   {filteredGames.map((game) => {
                     const isSelected = activeGame?.id === game.id
                     const isLocked = !isGameAvailable(game.name)
@@ -299,7 +299,7 @@ export function AppLayout() {
         />
       ) : null}
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8">
         <Outlet context={outletContext} />
       </main>
 

@@ -19,6 +19,7 @@ export function BilliardMatchCard({
   onDragLeaveParticipant,
   onDropParticipant,
   onDragEndParticipant,
+  onTouchStartParticipant,
 }: BilliardMatchCardProps) {
   const canInteract = Boolean(participantA && participantB && onSelectMatch)
   const canEdit = Boolean(editable && canInteract)
@@ -52,7 +53,13 @@ export function BilliardMatchCard({
     return (
       <div
         data-slot={slot}
+        data-seed-participant-id={isDraggable && participant ? participant.id : undefined}
         draggable={isDraggable}
+        onPointerDown={
+          isDraggable && participant
+            ? (event) => onTouchStartParticipant?.(event, participant.id, participant.name)
+            : undefined
+        }
         onDragStart={
           isDraggable && participant
             ? (event) => {
@@ -86,7 +93,7 @@ export function BilliardMatchCard({
           isWinner && 'bg-emerald-500/18 text-emerald-100 font-semibold',
           !isWinner && match.winnerId && 'text-slate-400',
           !match.winnerId && 'text-slate-100',
-          isDraggable && 'cursor-grab select-none hover:bg-emerald-950/50 active:cursor-grabbing',
+          isDraggable && 'touch-none cursor-grab select-none hover:bg-emerald-950/50 active:cursor-grabbing',
           isDragging && 'opacity-40',
           isDragOver && 'bg-emerald-500/25 ring-2 ring-inset ring-emerald-400',
         )}

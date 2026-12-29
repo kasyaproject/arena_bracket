@@ -66,7 +66,7 @@ export function TournamentDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-5">
+      <div className="flex flex-col gap-4 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:p-5">
         <div className="space-y-1.5">
           <Link
             to={tournament.gameId ? `/games/${tournament.gameId}` : '/'}
@@ -74,8 +74,8 @@ export function TournamentDetailPage() {
           >
             ← Daftar Turnamen {tournament.game}
           </Link>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-3xl font-extrabold uppercase tracking-wide text-white">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <h1 className="font-display text-2xl font-extrabold uppercase tracking-wide text-white sm:text-3xl">
               {tournament.name}
             </h1>
             <StatusBadge status={tournament.status} />
@@ -188,7 +188,7 @@ export function TournamentDetailPage() {
               onSwapParticipants={handleSwapParticipants}
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-5">
+          <div className="flex flex-col gap-3 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div>
               <p className="text-sm font-medium text-white">Siap memulai turnamen?</p>
               <p className="text-xs text-slate-400">
@@ -202,6 +202,7 @@ export function TournamentDetailPage() {
               disabled={participants.length < 2}
               isLoading={isBusy}
               onClick={handleStartTournament}
+              className="w-full sm:w-auto"
             >
               Mulai Turnamen & Buat Bracket
             </Button>
