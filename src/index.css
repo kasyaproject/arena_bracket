@@ -106,8 +106,11 @@ html[data-theme='light'] {
   --color-amber-200: #92400e;
   --color-sky-300: #0369a1;
   --color-sky-200: #075985;
+  --color-rose-100: #881337;
+  --color-rose-200: #9f1239;
   --color-rose-300: #be123c;
   --color-rose-400: #e11d48;
+  --color-violet-300: #6d28d9;
 }
 
 html[data-theme='light'] * {
@@ -122,8 +125,9 @@ html[data-theme='light'] *::-webkit-scrollbar-thumb:hover {
   background-color: #a1a19b;
 }
 
-/* Invert bare text-white to dark ink on light surfaces, preserving solid accent buttons & badges */
-html[data-theme='light'] .text-white:not(.bg-indigo-500):not(.bg-emerald-600):not(.bg-rose-600\/90):not(.bg-indigo-500\/25) {
+/* Invert bare text-white and hover:text-white to dark ink on light surfaces, preserving solid accent buttons & badges */
+html[data-theme='light'] .text-white:not(.bg-indigo-500):not(.bg-emerald-600):not(.bg-rose-600\/90):not(.bg-indigo-500\/25),
+html[data-theme='light'] .hover\:text-white:not(.bg-indigo-500):not(.bg-emerald-600):not(.bg-rose-600\/90):hover {
   color: #111110;
 }
 

@@ -15,6 +15,7 @@ export function useAppLayout() {
   const { gameId } = useParams<{ gameId?: string }>()
   const headerRef = useRef<HTMLElement | null>(null)
   const avatarMenuRef = useRef<HTMLDivElement | null>(null)
+  const closeGameMenuTimerRef = useRef<number | null>(null)
 
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
@@ -128,6 +129,32 @@ export function useAppLayout() {
     }
   }
 
+  function clearCloseTimer() {
+    if (closeGameMenuTimerRef.current !== null) {
+      window.clearTimeout(closeGameMenuTimerRef.current)
+      closeGameMenuTimerRef.current = null
+    }
+  }
+
+  function openGameMenu() {
+    clearCloseTimer()
+    setIsAvatarMenuOpen(false)
+    setIsGameMenuOpen(true)
+  }
+
+  function closeGameMenu() {
+    clearCloseTimer()
+    setIsGameMenuOpen(false)
+  }
+
+  function scheduleCloseGameMenu() {
+    clearCloseTimer()
+    closeGameMenuTimerRef.current = window.setTimeout(() => {
+      setIsGameMenuOpen(false)
+      closeGameMenuTimerRef.current = null
+    }, 120)
+  }
+
   return {
     user,
     isMyTournamentsActive: location.pathname === '/my-tournaments',
@@ -143,12 +170,11 @@ export function useAppLayout() {
     headerRef,
     avatarMenuRef,
     isGameMenuOpen,
-    openGameMenu: () => {
-      setIsAvatarMenuOpen(false)
-      setIsGameMenuOpen(true)
-    },
-    closeGameMenu: () => setIsGameMenuOpen(false),
+    openGameMenu,
+    closeGameMenu,
+    scheduleCloseGameMenu,
     toggleGameMenu: () => {
+      clearCloseTimer()
       setIsAvatarMenuOpen(false)
       setIsGameMenuOpen((prev) => !prev)
     },

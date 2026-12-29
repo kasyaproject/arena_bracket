@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react'
 import { Link, useOutletContext } from 'react-router'
 import { BILLIARD_TYPE_ASSETS } from '@/assets/billiard'
 import type { AppLayoutOutletContext } from '@/components/app-layout/types'
@@ -150,44 +151,55 @@ export function TournamentListPage() {
           </div>
 
           {/* Collapsible Filter Bar */}
-          {isFilterOpen ? (
-            <div className="grid gap-3 border-b border-slate-800 bg-slate-950/60 px-5 py-4 sm:grid-cols-3">
-              <Select
-                label="Tier"
-                value={selectedTier}
-                onChange={(event) =>
-                  setSelectedTier(event.target.value as TournamentTier | 'all')
-                }
-                options={[
-                  { value: 'all', label: 'Semua Tier' },
-                  ...TOURNAMENT_TIERS,
-                ]}
-              />
-              <Select
-                label="Format Bracket"
-                value={selectedFormat}
-                onChange={(event) =>
-                  setSelectedFormat(event.target.value as TournamentFormat | 'all')
-                }
-                options={[
-                  { value: 'all', label: 'Semua Format' },
-                  { value: 'single-elimination', label: 'Single Elimination' },
-                  { value: 'double-elimination', label: 'Double Elimination' },
-                ]}
-              />
-              {isBilliardGame ? (
-                <Select
-                  label="Disiplin Billiard"
-                  value={selectedDiscipline}
-                  onChange={(event) => setSelectedDiscipline(event.target.value)}
-                  options={[
-                    { value: 'all', label: 'Semua Disiplin' },
-                    ...BILLIARD_DISCIPLINES.map((item) => ({ value: item, label: item })),
-                  ]}
-                />
-              ) : null}
-            </div>
-          ) : null}
+          <AnimatePresence initial={false}>
+            {isFilterOpen ? (
+              <motion.div
+                key="filter-bar"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden border-b border-slate-800 bg-slate-950/60"
+              >
+                <div className="grid gap-3 px-5 py-4 sm:grid-cols-3">
+                  <Select
+                    label="Tier"
+                    value={selectedTier}
+                    onChange={(event) =>
+                      setSelectedTier(event.target.value as TournamentTier | 'all')
+                    }
+                    options={[
+                      { value: 'all', label: 'Semua Tier' },
+                      ...TOURNAMENT_TIERS,
+                    ]}
+                  />
+                  <Select
+                    label="Format Bracket"
+                    value={selectedFormat}
+                    onChange={(event) =>
+                      setSelectedFormat(event.target.value as TournamentFormat | 'all')
+                    }
+                    options={[
+                      { value: 'all', label: 'Semua Format' },
+                      { value: 'single-elimination', label: 'Single Elimination' },
+                      { value: 'double-elimination', label: 'Double Elimination' },
+                    ]}
+                  />
+                  {isBilliardGame ? (
+                    <Select
+                      label="Disiplin Billiard"
+                      value={selectedDiscipline}
+                      onChange={(event) => setSelectedDiscipline(event.target.value)}
+                      options={[
+                        { value: 'all', label: 'Semua Disiplin' },
+                        ...BILLIARD_DISCIPLINES.map((item) => ({ value: item, label: item })),
+                      ]}
+                    />
+                  ) : null}
+                </div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
 
           {/* Accordion Sections: Ongoing, Upcoming, Completed */}
           <div className="divide-y divide-slate-800">
@@ -200,6 +212,7 @@ export function TournamentListPage() {
                   <button
                     type="button"
                     onClick={() => toggleSection(section.key)}
+                    aria-expanded={isOpen}
                     className="flex w-full items-center justify-between bg-slate-900/90 px-4 py-2.5 text-left transition-colors hover:bg-slate-800/70"
                   >
                     <div className="flex items-center gap-2.5">
@@ -211,94 +224,116 @@ export function TournamentListPage() {
                         {items.length}
                       </span>
                     </div>
-                    <span className="text-xs text-slate-400" aria-hidden="true">
-                      {isOpen ? '▴' : '▾'}
-                    </span>
+                    <motion.svg
+                      animate={{ rotate: isOpen ? 180 : 0 }}
+                      transition={{ duration: 0.22, ease: 'easeInOut' }}
+                      className="h-4 w-4 text-slate-400"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                        clipRule="evenodd"
+                      />
+                    </motion.svg>
                   </button>
 
-                  {isOpen ? (
-                    items.length === 0 ? (
-                      <div className="border-t border-slate-800/80 px-4 py-3.5 text-xs text-slate-500">
-                        {section.emptyText}
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-slate-800/70 border-t border-slate-800/80">
-                        {items.map((tournament) => {
-                          const isBilliard = getGameProfile(tournament.game).key === 'billiard'
-                          const billiardDiscipline = isBilliard
-                            ? getBilliardTournamentMetadata(tournament.metadata).discipline
-                            : null
-                          const tier = getTournamentTier(tournament.metadata)
+                  <AnimatePresence initial={false}>
+                    {isOpen ? (
+                      <motion.div
+                        key={`section-${section.key}`}
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden border-t border-slate-800/80"
+                      >
+                        {items.length === 0 ? (
+                          <div className="px-4 py-3.5 text-xs text-slate-500">
+                            {section.emptyText}
+                          </div>
+                        ) : (
+                          <div className="divide-y divide-slate-800/70">
+                            {items.map((tournament) => {
+                              const isBilliard = getGameProfile(tournament.game).key === 'billiard'
+                              const billiardDiscipline = isBilliard
+                                ? getBilliardTournamentMetadata(tournament.metadata).discipline
+                                : null
+                              const tier = getTournamentTier(tournament.metadata)
 
-                          return (
-                            <div
-                              key={tournament.id}
-                              className="flex items-end justify-between gap-2.5 px-3 py-2.5 transition-colors hover:bg-slate-800/40 sm:items-center sm:gap-3 sm:px-4"
-                            >
-                              <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-                                <span className="inline-flex shrink-0 items-center rounded-sm border border-slate-700/80 bg-slate-900 p-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:gap-1.5 sm:pr-2">
-                                  <span
-                                    className={cn(
-                                      'flex h-5 w-5 items-center justify-center rounded-xs font-mono text-[11px] font-bold',
-                                      getTierBadgeClass(tier),
-                                    )}
-                                  >
-                                    {tier}
-                                  </span>
-                                  <span className="hidden sm:inline">Tier</span>
-                                </span>
+                              return (
+                                <div
+                                  key={tournament.id}
+                                  className="flex items-end justify-between gap-2.5 px-3 py-2.5 transition-colors hover:bg-slate-800/40 sm:items-center sm:gap-3 sm:px-4"
+                                >
+                                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+                                    <span className="inline-flex shrink-0 items-center rounded-sm border border-slate-700/80 bg-slate-900 p-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:gap-1.5 sm:pr-2">
+                                      <span
+                                        className={cn(
+                                          'flex h-5 w-5 items-center justify-center rounded-xs font-mono text-[11px] font-bold',
+                                          getTierBadgeClass(tier),
+                                        )}
+                                      >
+                                        {tier}
+                                      </span>
+                                      <span className="hidden sm:inline">Tier</span>
+                                    </span>
 
-                                {billiardDiscipline ? (
-                                  <img
-                                    src={BILLIARD_TYPE_ASSETS[billiardDiscipline]}
-                                    alt={billiardDiscipline}
-                                    className="h-5 w-5 shrink-0 rounded-xs"
-                                  />
-                                ) : null}
+                                    {billiardDiscipline ? (
+                                      <img
+                                        src={BILLIARD_TYPE_ASSETS[billiardDiscipline]}
+                                        alt={billiardDiscipline}
+                                        className="h-5 w-5 shrink-0 rounded-xs"
+                                      />
+                                    ) : null}
 
-                                <div className="min-w-0 flex-1">
-                                  <Link
-                                    to={`/tournaments/${tournament.id}`}
-                                    className="block truncate text-sm font-semibold text-slate-100 hover:text-indigo-400"
-                                  >
-                                    {tournament.name}
-                                  </Link>
-                                  <p className="truncate text-xs text-slate-400">
-                                    {formatScoreRule(tournament)}
-                                    {tournament.format === 'single-elimination' &&
-                                    tournament.hasThirdPlaceMatch
-                                      ? ' • Juara 3'
-                                      : ''}
-                                  </p>
+                                    <div className="min-w-0 flex-1">
+                                      <Link
+                                        to={`/tournaments/${tournament.id}`}
+                                        className="block truncate text-sm font-semibold text-slate-100 hover:text-indigo-400"
+                                      >
+                                        {tournament.name}
+                                      </Link>
+                                      <p className="truncate text-xs text-slate-400">
+                                        {formatScoreRule(tournament)}
+                                        {tournament.format === 'single-elimination' &&
+                                        tournament.hasThirdPlaceMatch
+                                          ? ' • Juara 3'
+                                          : ''}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex shrink-0 flex-col items-end justify-end gap-1 sm:flex-row sm:items-center sm:gap-2">
+                                    {currentUserId && tournament.ownerId === currentUserId ? (
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        isLoading={deletingId === tournament.id}
+                                        onClick={() => handleDelete(tournament)}
+                                        className="h-6 px-1.5 text-[11px] text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 sm:order-2 sm:h-8 sm:px-3 sm:text-xs"
+                                      >
+                                        Hapus
+                                      </Button>
+                                    ) : null}
+                                    <span className="font-mono text-[9px] text-slate-400 sm:order-1 sm:rounded-xs sm:bg-slate-800/80 sm:px-2 sm:py-0.5 sm:text-[11px] sm:text-slate-300">
+                                      {formatTournamentDateRange(
+                                        tournament.startDate,
+                                        tournament.endDate,
+                                        tournament.createdAt,
+                                      )}
+                                    </span>
+                                  </div>
                                 </div>
-                              </div>
-
-                              <div className="flex shrink-0 flex-col items-end justify-end gap-1 sm:flex-row sm:items-center sm:gap-2">
-                                {currentUserId && tournament.ownerId === currentUserId ? (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    isLoading={deletingId === tournament.id}
-                                    onClick={() => handleDelete(tournament)}
-                                    className="h-6 px-1.5 text-[11px] text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 sm:order-2 sm:h-8 sm:px-3 sm:text-xs"
-                                  >
-                                    Hapus
-                                  </Button>
-                                ) : null}
-                                <span className="font-mono text-[9px] text-slate-400 sm:order-1 sm:rounded-xs sm:bg-slate-800/80 sm:px-2 sm:py-0.5 sm:text-[11px] sm:text-slate-300">
-                                  {formatTournamentDateRange(
-                                    tournament.startDate,
-                                    tournament.endDate,
-                                    tournament.createdAt,
-                                  )}
-                                </span>
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )
-                  ) : null}
+                              )
+                            })}
+                          </div>
+                        )}
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
                 </div>
               )
             })}

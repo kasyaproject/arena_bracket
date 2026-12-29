@@ -52,7 +52,10 @@ export function useDatePicker(params: {
 }) {
   const { value, showTime, minDate, onChange } = params
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const popoverRef = useRef<HTMLDivElement | null>(null)
   const [isOpen, setIsOpen] = useState(false)
+  const [popoverCoords, setPopoverCoords] = useState<{ top: number; left: number } | null>(null)
 
   const parsed = useMemo(() => {
     if (!value) return null
@@ -80,8 +83,36 @@ export function useDatePicker(params: {
   useEffect(() => {
     if (!isOpen) return
 
+    function updatePosition() {
+      const trigger = triggerRef.current
+      if (!trigger) return
+      const rect = trigger.getBoundingClientRect()
+      const popoverWidth = 288
+      const estimatedHeight = showTime ? 380 : 320
+      const margin = 8
+
+      let top = rect.bottom + 6
+      if (top + estimatedHeight > window.innerHeight - margin && rect.top - estimatedHeight - 6 > margin) {
+        top = rect.top - estimatedHeight - 6
+      } else if (top + estimatedHeight > window.innerHeight - margin) {
+        top = Math.max(margin, window.innerHeight - estimatedHeight - margin)
+      }
+
+      let left = rect.left
+      if (left + popoverWidth > window.innerWidth - margin) {
+        left = Math.max(margin, window.innerWidth - popoverWidth - margin)
+      }
+
+      setPopoverCoords({ top, left })
+    }
+
+    updatePosition()
+
     function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      const inContainer = containerRef.current?.contains(target)
+      const inPopover = popoverRef.current?.contains(target)
+      if (!inContainer && !inPopover) {
         setIsOpen(false)
       }
     }
@@ -94,11 +125,15 @@ export function useDatePicker(params: {
 
     document.addEventListener('mousedown', handleClickOutside)
     window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
       window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
     }
-  }, [isOpen])
+  }, [isOpen, showTime])
 
   const calendarCells = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1)
@@ -235,6 +270,9 @@ export function useDatePicker(params: {
 
   return {
     containerRef,
+    triggerRef,
+    popoverRef,
+    popoverCoords,
     isOpen,
     setIsOpen,
     monthLabel: `${MONTH_NAMES_ID[viewMonth]} ${viewYear}`,

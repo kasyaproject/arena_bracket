@@ -57,6 +57,7 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
   const [copiedShareLink, setCopiedShareLink] = useState(false)
   const [copiedEditLink, setCopiedEditLink] = useState(false)
   const [isShareAccessOpen, setIsShareAccessOpen] = useState(false)
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [draftSeeds, setDraftSeeds] = useState<Record<string, number>>({})
 
@@ -359,11 +360,10 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
   }
 
   async function handleResetBracket() {
-    const confirmed = window.confirm(
-      'Reset bracket kembali ke Draft? Semua skor pertandingan akan dihapus.',
-    )
-    if (!confirmed) return
-    await runAction(() => resetMutation.mutateAsync())
+    await runAction(async () => {
+      await resetMutation.mutateAsync()
+      setIsResetConfirmOpen(false)
+    })
   }
 
   async function handleSaveScore(payload: ScoreInputSubmitPayload) {
@@ -438,6 +438,7 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     copiedShareLink,
     copiedEditLink,
     isShareAccessOpen,
+    isResetConfirmOpen,
     selectedMatch,
     selectedParticipantA,
     selectedParticipantB,
@@ -447,6 +448,7 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     setSelectedMatch,
     setEditingLogoParticipant,
     setIsShareAccessOpen,
+    setIsResetConfirmOpen,
     handleUpdateSettings,
     handleAddParticipants,
     handleRemoveParticipant,
