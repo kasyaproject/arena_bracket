@@ -32,6 +32,7 @@ export interface UseTournamentDetailReturn {
   copiedShareLink: boolean
   copiedEditLink: boolean
   isShareAccessOpen: boolean
+  isResetConfirmOpen: boolean
   selectedMatch: Match | null
   selectedParticipantA: Participant | null
   selectedParticipantB: Participant | null
@@ -41,6 +42,7 @@ export interface UseTournamentDetailReturn {
   setSelectedMatch: (match: Match | null) => void
   setEditingLogoParticipant: (participant: Participant | null) => void
   setIsShareAccessOpen: (open: boolean) => void
+  setIsResetConfirmOpen: (open: boolean) => void
   handleUpdateSettings: (input: {
     format: TournamentFormat
     scoreFormat: ScoreFormat

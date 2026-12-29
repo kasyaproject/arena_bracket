@@ -30,6 +30,7 @@ export function useStandingsBanner(matches: Match[], participants: Participant[]
   return {
     participantMap,
     placements,
+    topPlacements,
     visiblePlacements,
     extraPlacements,
     isExpanded,

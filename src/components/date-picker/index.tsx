@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Drawer } from '@/components/drawer'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -25,6 +26,9 @@ export function DatePicker({
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const {
     containerRef,
+    triggerRef,
+    popoverRef,
+    popoverCoords,
     isOpen,
     setIsOpen,
     monthLabel,
@@ -186,6 +190,7 @@ export function DatePicker({
       ) : null}
 
       <button
+        ref={triggerRef}
         id={triggerId}
         type="button"
         disabled={disabled}
@@ -230,22 +235,27 @@ export function DatePicker({
         >
           {calendarContent}
         </Drawer>
-      ) : (
-        /* Desktop (>= 768px): Animated Popover */
-        <AnimatePresence>
-          {isOpen ? (
-            <motion.div
-              initial={{ opacity: 0, y: -6, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.97 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 420 }}
-              className="absolute left-0 top-full z-50 mt-1.5 w-72 rounded-md border border-slate-700 bg-slate-900 p-3 shadow-2xl"
-            >
-              {calendarContent}
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-      )}
+      ) : typeof document !== 'undefined' ? (
+        /* Desktop (>= 768px): Portaled Animated Popover (never clipped by modal overflow) */
+        createPortal(
+          <AnimatePresence>
+            {isOpen && popoverCoords ? (
+              <motion.div
+                ref={popoverRef}
+                initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                transition={{ type: 'spring', damping: 28, stiffness: 420 }}
+                style={{ top: popoverCoords.top, left: popoverCoords.left }}
+                className="fixed z-[95] w-72 rounded-md border border-slate-700 bg-slate-900 p-3 shadow-2xl"
+              >
+                {calendarContent}
+              </motion.div>
+            ) : null}
+          </AnimatePresence>,
+          document.body,
+        )
+      ) : null}
 
       {error ? (
         <p className="text-xs text-rose-400">{error}</p>

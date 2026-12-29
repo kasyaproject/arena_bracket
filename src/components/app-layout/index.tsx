@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react'
 import { Link, Outlet } from 'react-router'
 import { Button } from '@/components/button'
 import { CreateTournamentModal } from '@/components/create-tournament-modal'
@@ -26,6 +27,7 @@ export function AppLayout() {
     isGameMenuOpen,
     openGameMenu,
     closeGameMenu,
+    scheduleCloseGameMenu,
     toggleGameMenu,
     isAvatarMenuOpen,
     toggleAvatarMenu,
@@ -44,7 +46,6 @@ export function AppLayout() {
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header
         ref={headerRef}
-        onMouseLeave={closeGameMenu}
         className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md"
       >
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
@@ -88,7 +89,11 @@ export function AppLayout() {
             ) : null}
 
             {/* Navbar-style Game hover trigger */}
-            <div onMouseEnter={openGameMenu} className="flex h-14 items-center">
+            <div
+              onMouseEnter={openGameMenu}
+              onMouseLeave={scheduleCloseGameMenu}
+              className="flex h-14 items-center"
+            >
               <button
                 type="button"
                 onClick={toggleGameMenu}
@@ -187,127 +192,135 @@ export function AppLayout() {
         </div>
 
         {/* Full-width Tokopedia-style Mega Menu */}
-        {isGameMenuOpen ? (
-          <div
-            role="menu"
-            className="absolute inset-x-0 top-full border-b border-slate-800 bg-slate-900/98 shadow-2xl backdrop-blur-xl"
-          >
-            <div className="mx-auto grid max-w-7xl grid-cols-1 md:grid-cols-[220px_1fr]">
-              {/* Left Categories Sidebar */}
-              <div className="border-b border-slate-800/80 p-3 md:border-b-0 md:border-r">
-                <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  Kategori
-                </p>
-                <div className="flex gap-1 overflow-x-auto md:flex-col">
-                  {categories.map((category) => {
-                    const count =
-                      category === 'Semua'
-                        ? games.length
-                        : games.filter((g) => g.category === category).length
-                    const isActive = hoveredCategory === category
-                    return (
-                      <button
-                        key={category}
-                        type="button"
-                        onMouseEnter={() => setHoveredCategory(category)}
-                        onClick={() => setHoveredCategory(category)}
-                        className={cn(
-                          'flex shrink-0 items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider transition-colors',
-                          isActive
-                            ? 'bg-indigo-500/15 text-indigo-300'
-                            : 'text-slate-300 hover:bg-slate-800 hover:text-white',
-                        )}
-                      >
-                        <span>{category}</span>
-                        <span className="text-xs text-slate-500">{count}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Right Games Grid */}
-              <div className="p-4 sm:p-5">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-sm font-semibold text-white">
-                    {hoveredCategory === 'Semua' ? 'Semua Game & Cabang' : hoveredCategory}
+        <AnimatePresence>
+          {isGameMenuOpen ? (
+            <motion.div
+              role="menu"
+              onMouseEnter={openGameMenu}
+              onMouseLeave={scheduleCloseGameMenu}
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+              className="absolute inset-x-0 top-full border-b border-slate-800 bg-slate-900/98 shadow-2xl backdrop-blur-xl"
+            >
+              <div className="mx-auto grid max-w-7xl grid-cols-1 md:grid-cols-[220px_1fr]">
+                {/* Left Categories Sidebar */}
+                <div className="border-b border-slate-800/80 p-3 md:border-b-0 md:border-r">
+                  <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Kategori
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectGame(null)}
-                    className="text-xs font-medium text-indigo-300 hover:text-indigo-200"
-                  >
-                    Lihat Halaman Pilih Game →
-                  </button>
+                  <div className="flex gap-1 overflow-x-auto md:flex-col">
+                    {categories.map((category) => {
+                      const count =
+                        category === 'Semua'
+                          ? games.length
+                          : games.filter((g) => g.category === category).length
+                      const isActive = hoveredCategory === category
+                      return (
+                        <button
+                          key={category}
+                          type="button"
+                          onMouseEnter={() => setHoveredCategory(category)}
+                          onClick={() => setHoveredCategory(category)}
+                          className={cn(
+                            'flex shrink-0 items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider transition-colors',
+                            isActive
+                              ? 'bg-indigo-500/15 text-indigo-300'
+                              : 'text-slate-300 hover:bg-slate-800 hover:text-white',
+                          )}
+                        >
+                          <span>{category}</span>
+                          <span className="text-xs text-slate-500">{count}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
 
-                <div className="grid max-h-[55dvh] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4">
-                  {filteredGames.map((game) => {
-                    const isSelected = activeGame?.id === game.id
-                    const isLocked = !isGameAvailable(game.name)
-                    return (
-                      <button
-                        key={game.id}
-                        type="button"
-                        role="menuitem"
-                        disabled={isLocked}
-                        title={isLocked ? `${game.name} — Segera hadir` : game.name}
-                        onClick={() => handleSelectGame(game.id)}
-                        className={cn(
-                          'group flex items-center gap-3 rounded-md border p-2.5 text-left transition-colors',
-                          isLocked
-                            ? 'cursor-not-allowed border-slate-800/60 bg-slate-950/30 text-slate-500 opacity-50'
-                            : isSelected
-                              ? 'border-indigo-500/60 bg-indigo-500/12 text-white'
-                              : 'border-slate-800 bg-slate-950/60 text-slate-200 hover:border-slate-600 hover:bg-slate-800',
-                        )}
-                      >
-                        <GameIcon
-                          name={game.name}
-                          iconUrl={game.iconUrl}
-                          size="sm"
+                {/* Right Games Grid */}
+                <div className="p-4 sm:p-5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <p className="text-sm font-semibold text-white">
+                      {hoveredCategory === 'Semua' ? 'Semua Game & Cabang' : hoveredCategory}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectGame(null)}
+                      className="text-xs font-medium text-indigo-300 hover:text-indigo-200"
+                    >
+                      Lihat Halaman Pilih Game →
+                    </button>
+                  </div>
+
+                  <div className="grid max-h-[55dvh] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4">
+                    {filteredGames.map((game) => {
+                      const isSelected = activeGame?.id === game.id
+                      const isLocked = !isGameAvailable(game.name)
+                      return (
+                        <button
+                          key={game.id}
+                          type="button"
+                          role="menuitem"
+                          disabled={isLocked}
+                          title={isLocked ? `${game.name} — Segera hadir` : game.name}
+                          onClick={() => handleSelectGame(game.id)}
                           className={cn(
+                            'group flex items-center gap-3 rounded-md border p-2.5 text-left transition-colors',
                             isLocked
-                              ? 'grayscale opacity-75'
-                              : 'transition-transform group-hover:scale-105',
+                              ? 'cursor-not-allowed border-slate-800/60 bg-slate-950/30 text-slate-500 opacity-50'
+                              : isSelected
+                                ? 'border-indigo-500/60 bg-indigo-500/12 text-white'
+                                : 'border-slate-800 bg-slate-950/60 text-slate-200 hover:border-slate-600 hover:bg-slate-800',
                           )}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p
+                        >
+                          <GameIcon
+                            name={game.name}
+                            iconUrl={game.iconUrl}
+                            size="sm"
                             className={cn(
-                              'truncate text-sm font-medium',
-                              isLocked ? 'text-slate-400' : 'text-white',
+                              isLocked
+                                ? 'grayscale opacity-75'
+                                : 'transition-transform group-hover:scale-105',
                             )}
-                          >
-                            {game.name}
-                          </p>
-                          <p className="mt-0.5 truncate text-[11px] text-slate-400">
-                            {isLocked ? 'Segera hadir' : game.category}
-                          </p>
-                        </div>
-                        {isLocked ? (
-                          <svg
-                            className="h-3.5 w-3.5 shrink-0 text-slate-500"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <rect x="5" y="11" width="14" height="10" rx="2" />
-                            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                          </svg>
-                        ) : null}
-                      </button>
-                    )
-                  })}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p
+                              className={cn(
+                                'truncate text-sm font-medium',
+                                isLocked ? 'text-slate-400' : 'text-white',
+                              )}
+                            >
+                              {game.name}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                              {isLocked ? 'Segera hadir' : game.category}
+                            </p>
+                          </div>
+                          {isLocked ? (
+                            <svg
+                              className="h-3.5 w-3.5 shrink-0 text-slate-500"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <rect x="5" y="11" width="14" height="10" rx="2" />
+                              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                            </svg>
+                          ) : null}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-        ) : null}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </header>
 
       {/* Subtle backdrop dimmer when mega-menu is open */}

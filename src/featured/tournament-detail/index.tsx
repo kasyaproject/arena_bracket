@@ -3,10 +3,12 @@ import { BracketView } from '@/components/bracket-view'
 import { Button } from '@/components/button'
 import { ExportActions } from '@/components/export-actions'
 import { BilliardMatchDetailModal } from '@/components/games/billiard'
+import { Modal } from '@/components/modal'
 import { ParticipantsGrid } from '@/components/participants-grid'
 import { ScoreInput } from '@/components/score-input'
 import { StandingsBanner } from '@/components/standings-banner'
 import { StatusBadge } from '@/components/status-badge'
+import { VisibilityBadge } from '@/components/visibility-badge'
 import { NotFoundPage } from '@/featured/not-found'
 import { UnauthorizedPage } from '@/featured/unauthorized'
 import { getBilliardTournamentMetadata, getGameProfile } from '@/lib/game-profiles'
@@ -35,6 +37,7 @@ export function TournamentDetailPage() {
     copiedShareLink,
     copiedEditLink,
     isShareAccessOpen,
+    isResetConfirmOpen,
     selectedMatch,
     selectedParticipantA,
     selectedParticipantB,
@@ -44,6 +47,7 @@ export function TournamentDetailPage() {
     setSelectedMatch,
     setEditingLogoParticipant,
     setIsShareAccessOpen,
+    setIsResetConfirmOpen,
     handleUpdateSettings,
     handleAddParticipants,
     handleRemoveParticipant,
@@ -100,9 +104,7 @@ export function TournamentDetailPage() {
             </h1>
             <StatusBadge status={tournament.status} />
             {tournament.visibility === 'private' ? (
-              <span className="inline-flex items-center rounded-xs border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300">
-                Privat
-              </span>
+              <VisibilityBadge visibility="private" />
             ) : null}
             {isEditor && !isOwner ? (
               <span className="inline-flex items-center rounded-xs border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300">
@@ -160,7 +162,7 @@ export function TournamentDetailPage() {
               size="sm"
               onClick={() => setIsShareAccessOpen(true)}
             >
-              Akses Edit
+              Akses
             </Button>
           ) : null}
           {tournament.status !== 'draft' ? (
@@ -171,9 +173,24 @@ export function TournamentDetailPage() {
                   variant="danger"
                   size="sm"
                   disabled={isBusy}
-                  onClick={handleResetBracket}
+                  onClick={() => setIsResetConfirmOpen(true)}
+                  aria-label="Reset Bracket"
+                  title="Reset Bracket kembali ke Draft"
+                  className="w-8 px-0"
                 >
-                  Reset Bracket
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
                 </Button>
               ) : null}
             </>
@@ -336,6 +353,43 @@ export function TournamentDetailPage() {
           onRegenerateEditLink={handleRegenerateEditLink}
           onRemoveEditor={handleRemoveEditor}
         />
+      ) : null}
+
+      {canEdit ? (
+        <Modal
+          isOpen={isResetConfirmOpen}
+          size="md"
+          title="Reset Bracket Turnamen?"
+          description="Tindakan ini tidak dapat dibatalkan."
+          onClose={() => setIsResetConfirmOpen(false)}
+        >
+          <div className="space-y-4">
+            <div className="rounded-md border border-rose-500/40 bg-rose-500/10 p-3.5 text-sm text-rose-200">
+              Bracket untuk <span className="font-semibold text-white">{tournament.name}</span>{' '}
+              akan dikembalikan ke status <strong>Draft</strong>. Seluruh skor, hasil pertandingan,
+              dan catatan rack akan dihapus. <strong>Daftar peserta tetap tersimpan</strong> dan
+              tidak ikut terhapus.
+            </div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                variant="secondary"
+                disabled={isBusy}
+                onClick={() => setIsResetConfirmOpen(false)}
+                className="w-full sm:w-auto"
+              >
+                Batal
+              </Button>
+              <Button
+                variant="danger"
+                isLoading={isBusy}
+                onClick={() => void handleResetBracket()}
+                className="w-full sm:w-auto"
+              >
+                Ya, Reset Bracket
+              </Button>
+            </div>
+          </div>
+        </Modal>
       ) : null}
     </div>
   )

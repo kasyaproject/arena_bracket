@@ -3,6 +3,7 @@ import { BILLIARD_TYPE_ASSETS } from '@/assets/billiard'
 import type { AppLayoutOutletContext } from '@/components/app-layout/types'
 import { Button } from '@/components/button'
 import { StatusBadge } from '@/components/status-badge'
+import { VisibilityBadge } from '@/components/visibility-badge'
 import { getBilliardTournamentMetadata, getGameProfile } from '@/lib/game-profiles'
 import type { Tournament } from '@/types'
 import { cn } from '@/utils/cn'
@@ -149,15 +150,7 @@ export function MyTournamentsPage() {
                           {tournament.name}
                         </Link>
                         <StatusBadge status={tournament.status} />
-                        {isPrivate ? (
-                          <span className="inline-flex items-center gap-1 rounded-xs border border-amber-500/40 bg-amber-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300">
-                            Privat
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center rounded-xs border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                            Publik
-                          </span>
-                        )}
+                        <VisibilityBadge visibility={isPrivate ? 'private' : 'public'} />
                         {activeTab === 'shared' ? (
                           <span className="inline-flex items-center rounded-xs border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300">
                             Editor
