@@ -34,22 +34,22 @@ export function Modal({
     >
       <div
         className={cn(
-          'w-full rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl',
+          'w-full rounded-lg border border-slate-700/80 bg-slate-900 p-6 shadow-2xl',
           SIZE_CLASSES[size],
         )}
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
           <div>
-            <h2 id="modal-title" className="text-lg font-semibold text-white">
+            <h2 id="modal-title" className="font-display text-xl font-bold uppercase tracking-wide text-white">
               {title}
             </h2>
-            {description ? <p className="mt-1 text-sm text-slate-400">{description}</p> : null}
+            {description ? <p className="mt-1 text-xs text-slate-400">{description}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+            className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
           >
             ✕
           </button>

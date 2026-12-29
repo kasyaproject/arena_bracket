@@ -16,7 +16,7 @@ async function renderBracketDataUrl(element: HTMLElement) {
   const width = element.scrollWidth
   const height = element.scrollHeight
   const isLight = document.documentElement.dataset.theme === 'light'
-  const backgroundColor = isLight ? '#f1f5f9' : '#020617'
+  const backgroundColor = isLight ? '#f4f4f2' : '#0a0a0c'
 
   const dataUrl = await toPng(element, {
     backgroundColor,
@@ -57,9 +57,9 @@ export async function exportBracketToPdf(
   })
 
   if (isLight) {
-    pdf.setFillColor(241, 245, 249)
+    pdf.setFillColor(244, 244, 242)
   } else {
-    pdf.setFillColor(2, 6, 23)
+    pdf.setFillColor(10, 10, 12)
   }
   pdf.rect(0, 0, width + padding * 2, height + padding * 2, 'F')
   pdf.addImage(dataUrl, 'PNG', padding, padding, width, height)

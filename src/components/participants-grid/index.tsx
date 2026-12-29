@@ -12,22 +12,25 @@ export function ParticipantsGrid({ participants }: ParticipantsGridProps) {
 
   return (
     <div className="space-y-2.5">
-      <h2 className="text-base font-semibold text-white">
-        Peserta ({sortedParticipants.length})
-      </h2>
+      <div className="flex items-center gap-2">
+        <span className="h-3.5 w-1 bg-indigo-500" aria-hidden="true" />
+        <h2 className="font-display text-sm font-bold uppercase tracking-widest text-slate-200">
+          Peserta ({sortedParticipants.length})
+        </h2>
+      </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
         {sortedParticipants.map((participant) => (
           <div
             key={participant.id}
-            className="flex min-h-14 items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3.5"
+            className="flex min-h-14 items-center gap-3 rounded-md border border-slate-800 bg-slate-900 px-3.5 py-3"
           >
             <ParticipantAvatar
               name={participant.name}
               logoUrl={participant.logoUrl}
               size="md"
             />
-            <span className="truncate text-sm font-medium text-white">{participant.name}</span>
+            <span className="truncate text-sm font-semibold text-white">{participant.name}</span>
           </div>
         ))}
       </div>

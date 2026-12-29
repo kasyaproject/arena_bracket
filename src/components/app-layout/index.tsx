@@ -43,28 +43,42 @@ export function AppLayout() {
       <header
         ref={headerRef}
         onMouseLeave={closeGameMenu}
-        className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/95 backdrop-blur-md"
+        className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md"
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500 font-bold text-white shadow-sm shadow-indigo-500/30">
-              AB
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <Link to="/" className="group flex items-center gap-2.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-indigo-500 text-white transition-colors group-hover:bg-indigo-400">
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="square"
+                strokeLinejoin="miter"
+                aria-hidden="true"
+              >
+                <path d="M4 6h5v5H4" />
+                <path d="M4 13h5v5H4" />
+                <path d="M9 8.5h5v7H9" />
+                <path d="M14 12h6" />
+              </svg>
             </span>
-            <span className="text-base font-semibold tracking-tight text-white">
-              Arena Bracket
+            <span className="font-display text-lg font-extrabold uppercase tracking-wider text-white">
+              Arena<span className="text-indigo-500">Bracket</span>
             </span>
           </Link>
 
-          <nav className="flex items-center gap-6">
+          <nav className="flex items-center gap-5">
             {/* Navbar-style Game hover trigger */}
-            <div onMouseEnter={openGameMenu} className="flex h-16 items-center">
+            <div onMouseEnter={openGameMenu} className="flex h-14 items-center">
               <button
                 type="button"
                 onClick={toggleGameMenu}
                 aria-expanded={isGameMenuOpen}
                 aria-haspopup="menu"
                 className={cn(
-                  'inline-flex items-center gap-1.5 text-sm font-medium transition-colors',
+                  'inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider transition-colors',
                   isGameMenuOpen || activeGame
                     ? 'text-white'
                     : 'text-slate-300 hover:text-white',
@@ -125,21 +139,21 @@ export function AppLayout() {
                 {isAvatarMenuOpen ? (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2.5 w-60 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl"
+                    className="absolute right-0 mt-2 w-60 overflow-hidden rounded-md border border-slate-700 bg-slate-900 shadow-2xl"
                   >
-                    <div className="border-b border-slate-800 px-4 py-3">
+                    <div className="border-b border-slate-800 px-3.5 py-2.5">
                       <p className="truncate text-sm font-semibold text-white">
                         {userDisplayName}
                       </p>
                       <p className="mt-0.5 truncate text-xs text-slate-400">{user.email}</p>
                     </div>
-                    <div className="p-1.5">
+                    <div className="p-1">
                       <button
                         type="button"
                         role="menuitem"
                         disabled={isSigningOut}
                         onClick={handleSignOut}
-                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-rose-400 transition-colors hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50"
+                        className="flex w-full items-center justify-between rounded-sm px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wider text-rose-400 transition-colors hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50"
                       >
                         <span>{isSigningOut ? 'Keluar...' : 'Keluar'}</span>
                       </button>
@@ -177,10 +191,10 @@ export function AppLayout() {
                         onMouseEnter={() => setHoveredCategory(category)}
                         onClick={() => setHoveredCategory(category)}
                         className={cn(
-                          'flex shrink-0 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors',
+                          'flex shrink-0 items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider transition-colors',
                           isActive
-                            ? 'bg-indigo-500/20 text-indigo-200'
-                            : 'text-slate-300 hover:bg-slate-800/80 hover:text-white',
+                            ? 'bg-indigo-500/15 text-indigo-300'
+                            : 'text-slate-300 hover:bg-slate-800 hover:text-white',
                         )}
                       >
                         <span>{category}</span>
@@ -219,12 +233,12 @@ export function AppLayout() {
                         title={isLocked ? `${game.name} — Segera hadir` : game.name}
                         onClick={() => handleSelectGame(game.id)}
                         className={cn(
-                          'group flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all',
+                          'group flex items-center gap-3 rounded-md border p-2.5 text-left transition-colors',
                           isLocked
-                            ? 'cursor-not-allowed border-slate-800/50 bg-slate-950/30 text-slate-500 opacity-55'
+                            ? 'cursor-not-allowed border-slate-800/60 bg-slate-950/30 text-slate-500 opacity-50'
                             : isSelected
-                              ? 'border-indigo-400/60 bg-indigo-500/15 text-white'
-                              : 'border-slate-800/80 bg-slate-950/50 text-slate-200 hover:border-slate-700 hover:bg-slate-800/80',
+                              ? 'border-indigo-500/60 bg-indigo-500/12 text-white'
+                              : 'border-slate-800 bg-slate-950/60 text-slate-200 hover:border-slate-600 hover:bg-slate-800',
                         )}
                       >
                         <GameIcon
@@ -280,7 +294,7 @@ export function AppLayout() {
         <div
           onMouseEnter={closeGameMenu}
           onClick={closeGameMenu}
-          className="fixed inset-0 top-16 z-30 bg-slate-950/60 backdrop-blur-[1px]"
+          className="fixed inset-0 top-14 z-30 bg-slate-950/70 backdrop-blur-[1px]"
           aria-hidden="true"
         />
       ) : null}

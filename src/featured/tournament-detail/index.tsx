@@ -66,16 +66,18 @@ export function TournamentDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-        <div className="space-y-2">
+      <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-5">
+        <div className="space-y-1.5">
           <Link
             to={tournament.gameId ? `/games/${tournament.gameId}` : '/'}
-            className="text-xs text-slate-400 hover:text-slate-200"
+            className="font-mono text-[11px] text-slate-400 hover:text-indigo-400"
           >
             ← Daftar Turnamen {tournament.game}
           </Link>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-white">{tournament.name}</h1>
+            <h1 className="font-display text-3xl font-extrabold uppercase tracking-wide text-white">
+              {tournament.name}
+            </h1>
             <StatusBadge status={tournament.status} />
           </div>
           <div className="flex flex-wrap gap-2 text-xs text-slate-400">
@@ -186,7 +188,7 @@ export function TournamentDetailPage() {
               onSwapParticipants={handleSwapParticipants}
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-5">
             <div>
               <p className="text-sm font-medium text-white">Siap memulai turnamen?</p>
               <p className="text-xs text-slate-400">

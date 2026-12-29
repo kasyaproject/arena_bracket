@@ -16,8 +16,8 @@ export function Input({ label, hint, error, id, className, ...rest }: InputProps
       <input
         id={inputId}
         className={cn(
-          'h-10 w-full rounded-lg border bg-slate-900 px-3 text-sm text-slate-100 placeholder:text-slate-500 transition-colors',
-          'focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30',
+          'h-10 w-full rounded-md border bg-slate-900 px-3 text-sm text-slate-100 placeholder:text-slate-500 transition-colors',
+          'focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500/40',
           'disabled:cursor-not-allowed disabled:opacity-50',
           error ? 'border-rose-500' : 'border-slate-700',
           className,
