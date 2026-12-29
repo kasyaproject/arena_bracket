@@ -19,14 +19,30 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/80 p-8 shadow-2xl">
+    <div className="flex min-h-dvh items-center justify-center bg-slate-950 px-4 py-8">
+      <div className="w-full max-w-md rounded-md border border-slate-800 border-t-2 border-t-indigo-500 bg-slate-900 p-6 shadow-2xl sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500 text-lg font-bold text-white shadow-lg shadow-indigo-500/30">
-            AB
+          <div className="flex h-11 w-11 items-center justify-center rounded-sm bg-indigo-500 text-white">
+            <svg
+              className="h-6 w-6"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+              aria-hidden="true"
+            >
+              <path d="M4 6h5v5H4" />
+              <path d="M4 13h5v5H4" />
+              <path d="M9 8.5h5v7H9" />
+              <path d="M14 12h6" />
+            </svg>
           </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-white">Arena Bracket</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <h1 className="font-display mt-4 text-2xl font-extrabold uppercase tracking-wider text-white">
+            Arena<span className="text-indigo-500">Bracket</span>
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-400">
             Masuk sebagai panitia untuk membuat dan mengelola bracket turnamen.
           </p>
         </div>

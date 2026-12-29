@@ -19,13 +19,15 @@ export function ParticipantManager({
     })
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr]">
+    <div className="grid gap-4 sm:gap-6 lg:grid-cols-[1fr_1.3fr]">
       <form
         onSubmit={handleAddSubmit}
-        className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
+        className="space-y-4 rounded-md border border-slate-800 bg-slate-900 p-4 sm:p-5"
       >
         <div>
-          <h2 className="text-base font-semibold text-white">Tambah Peserta / Tim</h2>
+          <h2 className="font-display text-base font-bold uppercase tracking-wider text-white">
+            Tambah Peserta / Tim
+          </h2>
           <p className="mt-1 text-xs text-slate-400">
             Tulis satu nama per baris untuk menambah beberapa tim sekaligus. Sisa slot:{' '}
             <span className="font-semibold text-slate-200">{remainingSlots}</span>.
@@ -50,11 +52,11 @@ export function ParticipantManager({
         </Button>
       </form>
 
-      <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+      <div className="flex flex-col justify-between rounded-md border border-slate-800 bg-slate-900 p-4 sm:p-5">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-white">
+              <h2 className="font-display text-base font-bold uppercase tracking-wider text-white">
                 Daftar Peserta ({participants.length}/{maxParticipants})
               </h2>
               <p className="mt-0.5 text-xs text-slate-400">

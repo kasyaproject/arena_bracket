@@ -28,11 +28,13 @@ export function BracketView({
     canvasSize,
     draggingParticipantId,
     dragOverParticipantId,
+    touchSeedGhost,
     handleDragStart,
     handleDragOver,
     handleDragLeave,
     handleDrop,
     handleDragEnd,
+    handleTouchStartParticipant,
   } = useBracketView(participants, matches, matchGames, onSwapParticipants)
 
   const canDragSeeds = Boolean(onSwapParticipants)
@@ -75,6 +77,7 @@ export function BracketView({
           onDragLeaveParticipant={handleDragLeave}
           onDropParticipant={handleDrop}
           onDragEndParticipant={handleDragEnd}
+          onTouchStartParticipant={handleTouchStartParticipant}
         />
       </div>
     )
@@ -143,11 +146,16 @@ export function BracketView({
   }
 
   return (
-    <div className="overflow-x-auto pb-3">
-      <div
-        ref={bracketRef}
-        className="inline-flex min-w-full flex-col gap-4 rounded-md border border-slate-800 bg-slate-950 p-4"
-      >
+    <div className="space-y-1.5">
+      <p className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-slate-500 sm:hidden">
+        <span>Bracket Turnamen</span>
+        <span>Geser ke samping →</span>
+      </p>
+      <div className="-mx-3 overflow-x-auto px-3 pb-3 touch-pan-x sm:mx-0 sm:px-0">
+        <div
+          ref={bracketRef}
+          className="inline-flex min-w-full flex-col gap-4 rounded-md border border-slate-800 bg-slate-950 p-3 sm:p-4"
+        >
         <div ref={roundsContainerRef} className="relative flex items-stretch gap-9">
           {canvasSize.width > 0 && canvasSize.height > 0 ? (
             <svg
@@ -242,7 +250,19 @@ export function BracketView({
             />
           </div>
         ) : null}
+        </div>
       </div>
+
+      {/* Floating participant ghost for mobile touch seeding DnD */}
+      {touchSeedGhost ? (
+        <div
+          className="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2 rounded-md border border-indigo-400 bg-slate-900/95 px-3 py-1.5 text-xs font-semibold text-white shadow-2xl"
+          style={{ left: touchSeedGhost.x, top: touchSeedGhost.y }}
+          aria-hidden="true"
+        >
+          ⋮⋮ {touchSeedGhost.name}
+        </div>
+      ) : null}
     </div>
   )
 }

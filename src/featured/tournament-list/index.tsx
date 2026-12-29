@@ -88,12 +88,12 @@ export function TournamentListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
-        <div className="flex items-center gap-3.5">
+      <div className="flex flex-col gap-3 border-b border-slate-800 pb-4 sm:flex-row sm:items-center sm:justify-between sm:pb-5">
+        <div className="flex items-center gap-3">
           {game ? <GameIcon name={game.name} iconUrl={game.iconUrl} size="md" /> : null}
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-display text-3xl font-extrabold uppercase tracking-wide text-white">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-2xl font-extrabold uppercase tracking-wide text-white sm:text-3xl">
                 {game ? `Turnamen ${game.name}` : 'Daftar Turnamen'}
               </h1>
               {game ? (
@@ -102,13 +102,13 @@ export function TournamentListPage() {
                 </span>
               ) : null}
             </div>
-            <p className="mt-0.5 text-sm text-slate-400">
+            <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
               Kelola bracket turnamen dan bagikan link live ke penonton.
             </p>
           </div>
         </div>
 
-        <Button onClick={() => openCreateModal(game?.id)}>
+        <Button onClick={() => openCreateModal(game?.id)} className="w-full sm:w-auto">
           + Buat Turnamen {game ? game.name : 'Baru'}
         </Button>
       </div>
@@ -241,10 +241,10 @@ export function TournamentListPage() {
                           return (
                             <div
                               key={tournament.id}
-                              className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-slate-800/40"
+                              className="flex flex-col gap-2 px-3 py-2.5 transition-colors hover:bg-slate-800/40 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4"
                             >
-                              <div className="flex min-w-0 flex-1 items-center gap-3">
-                                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-slate-700/80 bg-slate-900 p-0.5 pr-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                              <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-slate-700/80 bg-slate-900 p-0.5 pr-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:gap-1.5 sm:pr-2">
                                   <span
                                     className={cn(
                                       'flex h-5 w-5 items-center justify-center rounded-xs font-mono text-[11px] font-bold',
@@ -253,7 +253,7 @@ export function TournamentListPage() {
                                   >
                                     {tier}
                                   </span>
-                                  <span>Tier</span>
+                                  <span className="hidden sm:inline">Tier</span>
                                 </span>
 
                                 {billiardDiscipline ? (
@@ -264,7 +264,7 @@ export function TournamentListPage() {
                                   />
                                 ) : null}
 
-                                <div className="min-w-0">
+                                <div className="min-w-0 flex-1">
                                   <Link
                                     to={`/tournaments/${tournament.id}`}
                                     className="block truncate text-sm font-semibold text-slate-100 hover:text-indigo-400"
@@ -281,7 +281,7 @@ export function TournamentListPage() {
                                 </div>
                               </div>
 
-                              <div className="flex shrink-0 items-center gap-2">
+                              <div className="flex shrink-0 items-center justify-between gap-2 pl-7 sm:justify-end sm:pl-0">
                                 <span className="rounded-sm bg-slate-800/90 px-2 py-0.5 font-mono text-[11px] text-slate-300">
                                   {formatCreatedDate(tournament.createdAt)}
                                 </span>

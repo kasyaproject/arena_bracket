@@ -27,6 +27,7 @@ export function MatchCard({
   onDragLeaveParticipant,
   onDropParticipant,
   onDragEndParticipant,
+  onTouchStartParticipant,
 }: MatchCardProps) {
   const gameProfile = getGameProfile(gameName)
   if (gameProfile.key === 'billiard') {
@@ -48,6 +49,7 @@ export function MatchCard({
         onDragLeaveParticipant={onDragLeaveParticipant}
         onDropParticipant={onDropParticipant}
         onDragEndParticipant={onDragEndParticipant}
+        onTouchStartParticipant={onTouchStartParticipant}
       />
     )
   }
@@ -85,7 +87,13 @@ export function MatchCard({
     return (
       <div
         data-slot={slot}
+        data-seed-participant-id={isDraggable && participant ? participant.id : undefined}
         draggable={isDraggable}
+        onPointerDown={
+          isDraggable && participant
+            ? (event) => onTouchStartParticipant?.(event, participant.id, participant.name)
+            : undefined
+        }
         onDragStart={
           isDraggable && participant
             ? (event) => {
@@ -119,7 +127,7 @@ export function MatchCard({
           isWinner && 'bg-emerald-500/12 text-emerald-200 font-semibold',
           !isWinner && match.winnerId && 'text-slate-400',
           !match.winnerId && 'text-slate-100',
-          isDraggable && 'cursor-grab select-none hover:bg-slate-800/70 active:cursor-grabbing',
+          isDraggable && 'touch-none cursor-grab select-none hover:bg-slate-800/70 active:cursor-grabbing',
           isDragging && 'opacity-40',
           isDragOver && 'bg-indigo-500/20 ring-2 ring-inset ring-indigo-400',
         )}

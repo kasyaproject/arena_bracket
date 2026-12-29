@@ -42,28 +42,27 @@ export function BilliardMatchDetailModal({
         onClose()
       }}
     >
-      <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
+      <div className="space-y-4">
         {/* Match scoreboard header */}
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-900/60 bg-emerald-950/30 p-4">
+        <div className="flex items-center justify-between gap-2 rounded-md border border-emerald-900/60 bg-emerald-950/30 p-3 sm:gap-3 sm:p-4">
           <div className="min-w-0 flex-1">
             <p
               className={cn(
-                'truncate text-sm font-semibold',
+                'truncate text-xs font-semibold sm:text-sm',
                 aWon ? 'text-emerald-300' : 'text-white',
               )}
             >
               {participantA.name}
             </p>
-            <p className="text-[11px] text-slate-400">Seed #{participantA.seed}</p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <img
               src={BILLIARD_TYPE_ASSETS[meta.discipline]}
               alt={meta.discipline}
-              className="h-8 w-8 rounded-lg"
+              className="hidden h-7 w-7 rounded-md sm:block"
             />
-            <span className="rounded-lg bg-slate-900 px-3 py-1.5 font-mono text-base font-bold text-white">
+            <span className="rounded-md bg-slate-900 px-2.5 py-1 font-mono text-sm font-bold text-white sm:px-3 sm:py-1.5 sm:text-base">
               {match.scoreA ?? 0} - {match.scoreB ?? 0}
             </span>
           </div>
@@ -71,13 +70,12 @@ export function BilliardMatchDetailModal({
           <div className="min-w-0 flex-1 text-right">
             <p
               className={cn(
-                'truncate text-sm font-semibold',
+                'truncate text-xs font-semibold sm:text-sm',
                 bWon ? 'text-emerald-300' : 'text-white',
               )}
             >
               {participantB.name}
             </p>
-            <p className="text-[11px] text-slate-400">Seed #{participantB.seed}</p>
           </div>
         </div>
 
@@ -98,7 +96,7 @@ export function BilliardMatchDetailModal({
             ) : null}
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
             {Array.from({ length: maxRacks }, (_, idx) => {
               const rackNumber = idx + 1
               const rack = rackByNum.get(rackNumber)

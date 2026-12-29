@@ -32,9 +32,9 @@ export function BracketPublicPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800 bg-slate-950/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-indigo-500 text-white">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-indigo-500 text-white">
               <svg
                 className="h-4 w-4"
                 viewBox="0 0 24 24"
@@ -51,27 +51,28 @@ export function BracketPublicPage() {
                 <path d="M14 12h6" />
               </svg>
             </span>
-            <span className="font-display text-lg font-extrabold uppercase tracking-wider text-white">
+            <span className="font-display truncate text-base font-extrabold uppercase tracking-wider text-white sm:text-lg">
               Arena<span className="text-indigo-500">Bracket</span>
             </span>
-            <span className="ml-2 inline-flex items-center gap-1.5 rounded-xs border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-xs border border-emerald-500/40 bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300 sm:ml-1 sm:px-2">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
               Live
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <ThemeToggle />
             <Link to="/login">
-              <Button variant="ghost" size="sm">
-                Masuk Panitia
+              <Button variant="ghost" size="sm" className="px-2 sm:px-3">
+                <span className="sm:hidden">Masuk</span>
+                <span className="hidden sm:inline">Masuk Panitia</span>
               </Button>
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-7xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-6 sm:py-8">
         {isLoading ? (
           <div className="space-y-4">
             <div className="h-24 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
@@ -83,10 +84,10 @@ export function BracketPublicPage() {
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-4 sm:p-5">
               <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="font-display text-3xl font-extrabold uppercase tracking-wide text-white">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                  <h1 className="font-display text-2xl font-extrabold uppercase tracking-wide text-white sm:text-3xl">
                     {tournament.name}
                   </h1>
                   <StatusBadge status={tournament.status} />

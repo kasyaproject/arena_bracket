@@ -1,3 +1,4 @@
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { BestOfValue, Match, MatchGame, Participant, ScoreFormat } from '@/types'
 
 export interface MatchCardProps {
@@ -19,4 +20,9 @@ export interface MatchCardProps {
   onDragLeaveParticipant?: () => void
   onDropParticipant?: (targetParticipantId: string) => void
   onDragEndParticipant?: () => void
+  onTouchStartParticipant?: (
+    event: ReactPointerEvent<HTMLElement>,
+    participantId: string,
+    participantName: string,
+  ) => void
 }

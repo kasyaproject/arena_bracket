@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type { ScoreInputSubmitPayload } from '@/components/score-input/types'
 import { getBilliardMatchMetadata } from '@/lib/game-profiles'
 import type { BilliardRackLog, BilliardTournamentMetadata } from '@/lib/game-profiles'
@@ -11,6 +11,13 @@ export interface DraggingBallState {
   ballKey: string
   from: BallDropZone
   index?: number
+}
+
+export interface TouchBallGhost {
+  ballKey: string
+  x: number
+  y: number
+  rotation: number
 }
 
 function createEmptyRack(rackNumber: number): BilliardRackLog {
@@ -68,9 +75,59 @@ export function useBilliardScoreForm(params: {
     buildRackList(raceTo, initialMeta.racks, match.scoreA ?? 0, match.scoreB ?? 0),
   )
   const [selectedRackNumber, setSelectedRackNumber] = useState<number | null>(null)
+  const [tapTargetSide, setTapTargetSide] = useState<'A' | 'B'>('A')
   const [draggingBall, setDraggingBall] = useState<DraggingBallState | null>(null)
   const [dragOverZone, setDragOverZone] = useState<BallDropZone | null>(null)
+  const [touchGhost, setTouchGhost] = useState<TouchBallGhost | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  const suppressNextClickRef = useRef(false)
+  const ballNodeMapRef = useRef<Map<string, HTMLElement>>(new Map())
+  const pendingFlipRef = useRef<{
+    byId: Map<string, DOMRect>
+    byKey: Map<string, DOMRect>
+    movedBallKey?: string
+    dropPoint?: { x: number; y: number }
+  } | null>(null)
+  const touchSessionRef = useRef<{
+    ball: DraggingBallState
+    startX: number
+    startY: number
+    lastX: number
+    rotation: number
+    moved: boolean
+    currentZone: BallDropZone | null
+  } | null>(null)
+
+  const registerBallNode = useCallback((token: string, node: HTMLElement | null) => {
+    if (node) {
+      ballNodeMapRef.current.set(token, node)
+    } else {
+      ballNodeMapRef.current.delete(token)
+    }
+  }, [])
+
+  const captureBallPositions = useCallback(
+    (movedBallKey?: string, dropPoint?: { x: number; y: number }) => {
+      const byId = new Map<string, DOMRect>()
+      const byKey = new Map<string, DOMRect>()
+
+      for (const [token, el] of ballNodeMapRef.current.entries()) {
+        if (!el.isConnected) continue
+        const rect = el.getBoundingClientRect()
+        if (rect.width === 0 && rect.height === 0) continue
+        byId.set(token, rect)
+        const parts = token.split(':')
+        const key = parts[1]
+        if (key && !byKey.has(key)) {
+          byKey.set(key, rect)
+        }
+      }
+
+      pendingFlipRef.current = { byId, byKey, movedBallKey, dropPoint }
+    },
+    [],
+  )
 
   const scoreA = useMemo(
     () => Math.min(raceTo, racks.filter((r) => r.winnerSide === 'A').length),
@@ -139,89 +196,186 @@ export function useBilliardScoreForm(params: {
     setSelectedRackNumber((prev) => (prev === rackNumber ? null : rackNumber))
   }
 
-  function movePoolBallToZone(ballKey: string, targetZone: BallDropZone) {
-    if (!activeRack) return
-    setRacks((prev) =>
-      prev.map((rack) => {
-        if (rack.rackNumber !== activeRack.rackNumber) return rack
+  const movePoolBallToZone = useCallback(
+    (ballKey: string, targetZone: BallDropZone) => {
+      if (selectedRackNumber === null) return
+      setRacks((prev) =>
+        prev.map((rack) => {
+          if (rack.rackNumber !== selectedRackNumber) return rack
 
-        const nextA = rack.pottedByA.filter((b) => b !== ballKey)
-        const nextB = rack.pottedByB.filter((b) => b !== ballKey)
+          const nextA = rack.pottedByA.filter((b) => b !== ballKey)
+          const nextB = rack.pottedByB.filter((b) => b !== ballKey)
 
-        if (targetZone === 'A') {
-          nextA.push(ballKey)
-          nextA.sort((x, y) => Number(x) - Number(y))
-        } else if (targetZone === 'B') {
-          nextB.push(ballKey)
-          nextB.sort((x, y) => Number(x) - Number(y))
+          if (targetZone === 'A') {
+            nextA.push(ballKey)
+            nextA.sort((x, y) => Number(x) - Number(y))
+          } else if (targetZone === 'B') {
+            nextB.push(ballKey)
+            nextB.sort((x, y) => Number(x) - Number(y))
+          }
+
+          return {
+            ...rack,
+            pottedByA: nextA,
+            pottedByB: nextB,
+          }
+        }),
+      )
+    },
+    [selectedRackNumber],
+  )
+
+  const handleRemoveSnookerBall = useCallback(
+    (side: 'A' | 'B', index: number) => {
+      if (selectedRackNumber === null) return
+      setRacks((prev) =>
+        prev.map((rack) => {
+          if (rack.rackNumber !== selectedRackNumber) return rack
+          if (side === 'A') {
+            return { ...rack, pottedByA: rack.pottedByA.filter((_, i) => i !== index) }
+          }
+          return { ...rack, pottedByB: rack.pottedByB.filter((_, i) => i !== index) }
+        }),
+      )
+    },
+    [selectedRackNumber],
+  )
+
+  useLayoutEffect(() => {
+    const snapshot = pendingFlipRef.current
+    if (!snapshot) return
+    pendingFlipRef.current = null
+
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return
+    }
+
+    for (const [token, el] of ballNodeMapRef.current.entries()) {
+      if (!el.isConnected || typeof el.animate !== 'function') continue
+      const nextRect = el.getBoundingClientRect()
+      if (nextRect.width === 0 && nextRect.height === 0) continue
+
+      const prevRect = snapshot.byId.get(token)
+      const parts = token.split(':')
+      const ballKey = parts[1]
+
+      if (prevRect) {
+        // Ball stayed in same zone: smoothly roll sideways into its shifted slot
+        const dx = prevRect.left - nextRect.left
+        const dy = prevRect.top - nextRect.top
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+          const rollDeg = Math.max(-180, Math.min(180, (-dx / 34) * 90))
+          el.animate(
+            [
+              { transform: `translate3d(${dx}px, ${dy}px, 0) rotate(${rollDeg}deg)` },
+              { transform: 'translate3d(0, 0, 0) rotate(0deg)' },
+            ],
+            {
+              duration: 320,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            },
+          )
+        }
+      } else if (ballKey && ballKey === snapshot.movedBallKey) {
+        // Ball transferred to a new zone: glide & roll from its previous spot (or finger drop point)
+        let startX: number | null = null
+        let startY: number | null = null
+
+        if (snapshot.dropPoint) {
+          startX = snapshot.dropPoint.x - (nextRect.left + nextRect.width / 2)
+          startY = snapshot.dropPoint.y - (nextRect.top + nextRect.height / 2)
+        } else {
+          const sourceRect = snapshot.byKey.get(ballKey)
+          if (sourceRect) {
+            startX = sourceRect.left - nextRect.left
+            startY = sourceRect.top - nextRect.top
+          }
         }
 
-        return {
-          ...rack,
-          pottedByA: nextA,
-          pottedByB: nextB,
+        if (startX !== null && startY !== null) {
+          const spinDeg = startX >= 0 ? -360 : 360
+          el.animate(
+            [
+              {
+                transform: `translate3d(${startX}px, ${startY}px, 0) rotate(${spinDeg}deg) scale(1.16)`,
+              },
+              {
+                transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)',
+              },
+            ],
+            {
+              duration: 380,
+              easing: 'cubic-bezier(0.18, 0.9, 0.25, 1)',
+            },
+          )
         }
-      }),
-    )
-  }
+      }
+    }
+  }, [activeRack?.pottedByA, activeRack?.pottedByB, selectedRackNumber])
 
-  function handleRemoveSnookerBall(side: 'A' | 'B', index: number) {
-    if (!activeRack) return
-    setRacks((prev) =>
-      prev.map((rack) => {
-        if (rack.rackNumber !== activeRack.rackNumber) return rack
-        if (side === 'A') {
-          return { ...rack, pottedByA: rack.pottedByA.filter((_, i) => i !== index) }
+  const applyBallDrop = useCallback(
+    (
+      ball: DraggingBallState,
+      targetZone: BallDropZone,
+      dropPoint?: { x: number; y: number },
+    ) => {
+      if (selectedRackNumber === null) return
+      const { ballKey, from, index } = ball
+      const isSnooker = discipline === 'Snooker'
+
+      if (from === targetZone) return
+      captureBallPositions(ballKey, dropPoint)
+
+      if (isSnooker) {
+        if (targetZone === 'table') {
+          if ((from === 'A' || from === 'B') && index !== undefined) {
+            handleRemoveSnookerBall(from, index)
+          }
+        } else if (from === 'table') {
+          setRacks((prev) =>
+            prev.map((rack) => {
+              if (rack.rackNumber !== selectedRackNumber) return rack
+              if (targetZone === 'A') {
+                return { ...rack, pottedByA: [...rack.pottedByA, ballKey] }
+              }
+              return { ...rack, pottedByB: [...rack.pottedByB, ballKey] }
+            }),
+          )
+        } else if (from !== targetZone && index !== undefined) {
+          setRacks((prev) =>
+            prev.map((rack) => {
+              if (rack.rackNumber !== selectedRackNumber) return rack
+              const nextA =
+                from === 'A'
+                  ? rack.pottedByA.filter((_, i) => i !== index)
+                  : [...rack.pottedByA, ballKey]
+              const nextB =
+                from === 'B'
+                  ? rack.pottedByB.filter((_, i) => i !== index)
+                  : [...rack.pottedByB, ballKey]
+              return { ...rack, pottedByA: nextA, pottedByB: nextB }
+            }),
+          )
         }
-        return { ...rack, pottedByB: rack.pottedByB.filter((_, i) => i !== index) }
-      }),
-    )
-  }
+      } else {
+        movePoolBallToZone(ballKey, targetZone)
+      }
+    },
+    [captureBallPositions, discipline, handleRemoveSnookerBall, movePoolBallToZone, selectedRackNumber],
+  )
 
-  function handleDropOnZone(targetZone: BallDropZone) {
+  function handleDropOnZone(
+    targetZone: BallDropZone,
+    dropPoint?: { x: number; y: number },
+  ) {
     if (!draggingBall || !activeRack) {
       setDragOverZone(null)
       return
     }
-
-    const { ballKey, from, index } = draggingBall
-    const isSnooker = discipline === 'Snooker'
-
-    if (isSnooker) {
-      if (targetZone === 'table') {
-        if ((from === 'A' || from === 'B') && index !== undefined) {
-          handleRemoveSnookerBall(from, index)
-        }
-      } else if (from === 'table') {
-        setRacks((prev) =>
-          prev.map((rack) => {
-            if (rack.rackNumber !== activeRack.rackNumber) return rack
-            if (targetZone === 'A') {
-              return { ...rack, pottedByA: [...rack.pottedByA, ballKey] }
-            }
-            return { ...rack, pottedByB: [...rack.pottedByB, ballKey] }
-          }),
-        )
-      } else if (from !== targetZone && index !== undefined) {
-        setRacks((prev) =>
-          prev.map((rack) => {
-            if (rack.rackNumber !== activeRack.rackNumber) return rack
-            const nextA =
-              from === 'A'
-                ? rack.pottedByA.filter((_, i) => i !== index)
-                : [...rack.pottedByA, ballKey]
-            const nextB =
-              from === 'B'
-                ? rack.pottedByB.filter((_, i) => i !== index)
-                : [...rack.pottedByB, ballKey]
-            return { ...rack, pottedByA: nextA, pottedByB: nextB }
-          }),
-        )
-      }
-    } else {
-      movePoolBallToZone(ballKey, targetZone)
-    }
-
+    applyBallDrop(draggingBall, targetZone, dropPoint)
     setDraggingBall(null)
     setDragOverZone(null)
   }
@@ -229,6 +383,120 @@ export function useBilliardScoreForm(params: {
   function handleDragEnd() {
     setDraggingBall(null)
     setDragOverZone(null)
+  }
+
+  function handleBallPointerDown(
+    event: ReactPointerEvent<HTMLElement>,
+    ball: DraggingBallState,
+  ) {
+    if (event.pointerType === 'mouse') return
+    touchSessionRef.current = {
+      ball,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      rotation: 0,
+      moved: false,
+      currentZone: null,
+    }
+  }
+
+  useEffect(() => {
+    function handleWindowPointerMove(event: PointerEvent) {
+      const session = touchSessionRef.current
+      if (!session) return
+
+      const dx = event.clientX - session.startX
+      const dy = event.clientY - session.startY
+      if (!session.moved && Math.hypot(dx, dy) > 8) {
+        session.moved = true
+        setDraggingBall(session.ball)
+      }
+
+      if (!session.moved) return
+      event.preventDefault()
+
+      const stepX = event.clientX - session.lastX
+      session.lastX = event.clientX
+      session.rotation += stepX * 3.2
+
+      setTouchGhost({
+        ballKey: session.ball.ballKey,
+        x: event.clientX,
+        y: event.clientY,
+        rotation: session.rotation,
+      })
+
+      const targetEl = document.elementFromPoint(event.clientX, event.clientY)
+      const zoneEl = targetEl?.closest<HTMLElement>('[data-ball-drop-zone]')
+      const zoneAttr = zoneEl?.dataset.ballDropZone
+      const nextZone: BallDropZone | null =
+        zoneAttr === 'table' || zoneAttr === 'A' || zoneAttr === 'B' ? zoneAttr : null
+
+      session.currentZone = nextZone
+      setDragOverZone(nextZone)
+    }
+
+    function handleWindowPointerUp(event: PointerEvent) {
+      const session = touchSessionRef.current
+      if (!session) return
+      touchSessionRef.current = null
+
+      if (session.moved) {
+        suppressNextClickRef.current = true
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false
+        }, 120)
+        if (session.currentZone) {
+          applyBallDrop(session.ball, session.currentZone, {
+            x: event.clientX,
+            y: event.clientY,
+          })
+        }
+      }
+
+      setDraggingBall(null)
+      setDragOverZone(null)
+      setTouchGhost(null)
+    }
+
+    window.addEventListener('pointermove', handleWindowPointerMove, { passive: false })
+    window.addEventListener('pointerup', handleWindowPointerUp)
+    window.addEventListener('pointercancel', handleWindowPointerUp)
+
+    return () => {
+      window.removeEventListener('pointermove', handleWindowPointerMove)
+      window.removeEventListener('pointerup', handleWindowPointerUp)
+      window.removeEventListener('pointercancel', handleWindowPointerUp)
+    }
+  }, [applyBallDrop])
+
+  function handleTapTableBall(ballKey: string) {
+    if (suppressNextClickRef.current || !activeRack) return
+    captureBallPositions(ballKey)
+    if (discipline === 'Snooker') {
+      setRacks((prev) =>
+        prev.map((rack) => {
+          if (rack.rackNumber !== activeRack.rackNumber) return rack
+          if (tapTargetSide === 'A') {
+            return { ...rack, pottedByA: [...rack.pottedByA, ballKey] }
+          }
+          return { ...rack, pottedByB: [...rack.pottedByB, ballKey] }
+        }),
+      )
+      return
+    }
+    movePoolBallToZone(ballKey, tapTargetSide)
+  }
+
+  function handleTapPlayerBall(side: 'A' | 'B', ballKey: string, index: number) {
+    if (suppressNextClickRef.current) return
+    captureBallPositions(ballKey)
+    if (discipline === 'Snooker') {
+      handleRemoveSnookerBall(side, index)
+    } else {
+      movePoolBallToZone(ballKey, 'table')
+    }
   }
 
   function handleSetRackWinner(side: 'A' | 'B') {
@@ -286,14 +554,20 @@ export function useBilliardScoreForm(params: {
     recordedRacks,
     activeRack,
     selectedRackNumber,
+    tapTargetSide,
+    setTapTargetSide,
     unlockedRackNumbers,
+    draggingBall,
     setDraggingBall,
     dragOverZone,
     setDragOverZone,
+    touchGhost,
+    registerBallNode,
     errorMessage,
     handleSelectRack,
-    movePoolBallToZone,
-    handleRemoveSnookerBall,
+    handleTapTableBall,
+    handleTapPlayerBall,
+    handleBallPointerDown,
     handleDropOnZone,
     handleDragEnd,
     handleSetRackWinner,
