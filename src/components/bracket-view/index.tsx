@@ -104,7 +104,7 @@ export function BracketView({
             return (
               <div key={roundGroup.round} className="relative z-10 flex flex-col">
                 <div className="mb-2.5 text-center">
-                  <span className="inline-block rounded-full border border-slate-800 bg-slate-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                  <span className="inline-block rounded-xs border border-slate-800 bg-slate-900 px-2.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-widest text-slate-300">
                     {roundGroup.label}
                   </span>
                 </div>
@@ -127,7 +127,7 @@ export function BracketView({
           return (
             <div key={roundGroup.round} className="relative z-10 flex flex-col">
               <div className="mb-2.5 text-center">
-                <span className="inline-block rounded-full border border-slate-800 bg-slate-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                <span className="inline-block rounded-xs border border-slate-800 bg-slate-900 px-2.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-widest text-slate-300">
                   {roundGroup.label}
                 </span>
               </div>
@@ -146,7 +146,7 @@ export function BracketView({
     <div className="overflow-x-auto pb-3">
       <div
         ref={bracketRef}
-        className="inline-flex min-w-full flex-col gap-4 rounded-xl border border-slate-800/80 bg-slate-950 p-4"
+        className="inline-flex min-w-full flex-col gap-4 rounded-md border border-slate-800 bg-slate-950 p-4"
       >
         <div ref={roundsContainerRef} className="relative flex items-stretch gap-9">
           {canvasSize.width > 0 && canvasSize.height > 0 ? (
@@ -161,11 +161,11 @@ export function BracketView({
                   key={connector.id}
                   d={connector.path}
                   fill="none"
-                  stroke={connector.isDecided ? '#4f46e5' : '#475569'}
+                  stroke={connector.isDecided ? '#ff5500' : '#3a3a46'}
                   strokeWidth={1.5}
                   strokeLinejoin="round"
                   strokeLinecap="round"
-                  opacity={connector.isDecided ? 0.9 : 0.75}
+                  opacity={connector.isDecided ? 0.9 : 0.8}
                 />
               ))}
             </svg>
@@ -177,7 +177,7 @@ export function BracketView({
                 {upperRounds.length > 0 ? (
                   <div>
                     <div className="mb-2">
-                      <span className="inline-block rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+                      <span className="inline-block rounded-xs border border-indigo-500/40 bg-indigo-500/12 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-widest text-indigo-300">
                         Upper Bracket
                       </span>
                     </div>
@@ -186,9 +186,9 @@ export function BracketView({
                 ) : null}
 
                 {lowerRounds.length > 0 ? (
-                  <div className="border-t border-slate-800/70 pt-4">
+                  <div className="border-t border-slate-800 pt-4">
                     <div className="mb-2">
-                      <span className="inline-block rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-rose-300">
+                      <span className="inline-block rounded-xs border border-rose-500/40 bg-rose-500/12 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-widest text-rose-300">
                         Lower Bracket
                       </span>
                     </div>
@@ -200,7 +200,7 @@ export function BracketView({
               {grandFinalMatch ? (
                 <div className="relative z-10 flex flex-col justify-center">
                   <div className="mb-2.5 text-center">
-                    <span className="inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                    <span className="inline-block rounded-xs border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-widest text-amber-300">
                       Grand Final
                     </span>
                   </div>
@@ -214,9 +214,9 @@ export function BracketView({
         </div>
 
         {thirdPlaceMatch ? (
-          <div className="border-t border-slate-800/80 pt-3.5">
+          <div className="border-t border-slate-800 pt-3.5">
             <div className="mb-2 flex items-center gap-2">
-              <span className="inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+              <span className="inline-block rounded-xs border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-widest text-amber-300">
                 Perebutan Juara 3
               </span>
             </div>

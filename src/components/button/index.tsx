@@ -3,13 +3,13 @@ import type { ButtonProps, ButtonSize, ButtonVariant } from './types'
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-indigo-500 text-white hover:bg-indigo-400 active:bg-indigo-600 border-transparent shadow-sm shadow-indigo-500/20',
+    'bg-indigo-500 text-white hover:bg-indigo-400 active:bg-indigo-600 border-transparent font-semibold tracking-wide',
   secondary:
     'bg-slate-800 text-slate-100 hover:bg-slate-700 active:bg-slate-800 border-slate-700',
   ghost:
-    'bg-transparent text-slate-300 hover:bg-slate-800/80 hover:text-white border-transparent',
+    'bg-transparent text-slate-300 hover:bg-slate-800 hover:text-white border-transparent',
   danger:
-    'bg-rose-600/90 text-white hover:bg-rose-500 active:bg-rose-700 border-transparent',
+    'bg-rose-600/90 text-white hover:bg-rose-500 active:bg-rose-700 border-transparent font-semibold',
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -33,7 +33,7 @@ export function Button({
       type={type}
       disabled={disabled || isLoading}
       className={cn(
-        'inline-flex items-center justify-center rounded-lg border font-medium transition-colors',
+        'inline-flex items-center justify-center rounded-md border font-medium transition-colors',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400',
         'disabled:cursor-not-allowed disabled:opacity-50',
         VARIANT_CLASSES[variant],

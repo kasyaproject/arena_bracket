@@ -183,10 +183,10 @@ export function MatchCard({
           : undefined
       }
       className={cn(
-        'w-48 overflow-hidden rounded-lg border bg-slate-900/95 shadow-sm transition-all',
+        'w-48 overflow-hidden rounded-md border bg-slate-900 transition-colors',
         match.isThirdPlace ? 'border-amber-500/40' : 'border-slate-800',
         canEdit &&
-          'cursor-pointer hover:border-indigo-400/70 hover:shadow-indigo-500/15 focus-visible:outline-2 focus-visible:outline-indigo-400',
+          'cursor-pointer hover:border-indigo-500/80 focus-visible:outline-2 focus-visible:outline-indigo-400',
       )}
     >
       <div data-match-rows="true" className="divide-y divide-slate-800/90">

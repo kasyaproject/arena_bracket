@@ -88,21 +88,21 @@ export function TournamentListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+        <div className="flex items-center gap-3.5">
           {game ? <GameIcon name={game.name} iconUrl={game.iconUrl} size="md" /> : null}
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-white">
+              <h1 className="font-display text-3xl font-extrabold uppercase tracking-wide text-white">
                 {game ? `Turnamen ${game.name}` : 'Daftar Turnamen'}
               </h1>
               {game ? (
-                <span className="rounded-md bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300">
+                <span className="rounded-sm border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                   {game.category}
                 </span>
               ) : null}
             </div>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-0.5 text-sm text-slate-400">
               Kelola bracket turnamen dan bagikan link live ke penonton.
             </p>
           </div>
@@ -114,25 +114,27 @@ export function TournamentListPage() {
       </div>
 
       {errorMessage ? (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-300">
+        <div className="rounded-md border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-300">
           Gagal memuat turnamen: {errorMessage}
         </div>
       ) : null}
 
       {isLoading ? (
-        <div className="h-64 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+        <div className="h-64 animate-pulse rounded-md border border-slate-800 bg-slate-900" />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">
-          {/* Top Liquipedia-style Tournaments Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-indigo-950/60 px-5 py-3.5">
-            <h2 className="text-base font-bold tracking-tight text-white">Tournaments</h2>
+        <div className="overflow-hidden rounded-md border border-slate-800 bg-slate-900">
+          {/* Top Esports Header Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 px-4 py-3">
+            <h2 className="font-display text-base font-bold uppercase tracking-widest text-white">
+              Tournaments
+            </h2>
 
             <div className="flex items-center gap-2">
               {activeFilterCount > 0 ? (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-xs text-slate-300 hover:text-white"
+                  className="text-xs font-medium text-slate-400 hover:text-white"
                 >
                   Reset
                 </button>
@@ -141,10 +143,10 @@ export function TournamentListPage() {
                 type="button"
                 onClick={toggleFilterOpen}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors',
+                  'inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-semibold uppercase tracking-wider transition-colors',
                   isFilterOpen || activeFilterCount > 0
-                    ? 'border-indigo-400/60 bg-indigo-500/25 text-white'
-                    : 'border-slate-700/80 bg-slate-900/70 text-slate-200 hover:bg-slate-800',
+                    ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
+                    : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-600 hover:text-white',
                 )}
               >
                 <span>
@@ -196,25 +198,24 @@ export function TournamentListPage() {
           ) : null}
 
           {/* Accordion Sections: Ongoing, Upcoming, Completed */}
-          <div className="divide-y divide-slate-800/90 p-3 space-y-2.5">
+          <div className="divide-y divide-slate-800">
             {SECTION_META.map((section) => {
               const items = groupedTournaments[section.key]
               const isOpen = expandedSections[section.key]
 
               return (
-                <div
-                  key={section.key}
-                  className="overflow-hidden rounded-xl border border-slate-800/90 bg-slate-950/40"
-                >
+                <div key={section.key} className="bg-slate-950/40">
                   <button
                     type="button"
                     onClick={() => toggleSection(section.key)}
-                    className="flex w-full items-center justify-between bg-slate-900/90 px-4 py-3 text-left transition-colors hover:bg-slate-800/80"
+                    className="flex w-full items-center justify-between bg-slate-900/90 px-4 py-2.5 text-left transition-colors hover:bg-slate-800/70"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className={cn('h-2 w-2 rounded-full', section.dotClass)} />
-                      <span className="text-sm font-bold text-white">{section.title}</span>
-                      <span className="rounded-full bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-300">
+                      <span className={cn('h-2 w-2 rounded-xs', section.dotClass)} />
+                      <span className="font-display text-sm font-bold uppercase tracking-wider text-white">
+                        {section.title}
+                      </span>
+                      <span className="rounded-sm bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-300">
                         {items.length}
                       </span>
                     </div>
@@ -225,7 +226,7 @@ export function TournamentListPage() {
 
                   {isOpen ? (
                     items.length === 0 ? (
-                      <div className="border-t border-slate-800/80 px-4 py-4 text-xs text-slate-500">
+                      <div className="border-t border-slate-800/80 px-4 py-3.5 text-xs text-slate-500">
                         {section.emptyText}
                       </div>
                     ) : (
@@ -240,13 +241,13 @@ export function TournamentListPage() {
                           return (
                             <div
                               key={tournament.id}
-                              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-800/35"
+                              className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-slate-800/40"
                             >
                               <div className="flex min-w-0 flex-1 items-center gap-3">
-                                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-slate-700/80 bg-slate-800/70 p-0.5 pr-2 text-[11px] font-semibold text-slate-300">
+                                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-slate-700/80 bg-slate-900 p-0.5 pr-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                                   <span
                                     className={cn(
-                                      'flex h-5 w-5 items-center justify-center rounded font-mono text-[11px] font-bold',
+                                      'flex h-5 w-5 items-center justify-center rounded-xs font-mono text-[11px] font-bold',
                                       getTierBadgeClass(tier),
                                     )}
                                   >
@@ -259,14 +260,14 @@ export function TournamentListPage() {
                                   <img
                                     src={BILLIARD_TYPE_ASSETS[billiardDiscipline]}
                                     alt={billiardDiscipline}
-                                    className="h-6 w-6 shrink-0 rounded-md"
+                                    className="h-5 w-5 shrink-0 rounded-xs"
                                   />
                                 ) : null}
 
                                 <div className="min-w-0">
                                   <Link
                                     to={`/tournaments/${tournament.id}`}
-                                    className="block truncate text-sm font-semibold text-sky-300 hover:text-sky-200"
+                                    className="block truncate text-sm font-semibold text-slate-100 hover:text-indigo-400"
                                   >
                                     {tournament.name}
                                   </Link>
@@ -281,7 +282,7 @@ export function TournamentListPage() {
                               </div>
 
                               <div className="flex shrink-0 items-center gap-2">
-                                <span className="rounded-md bg-slate-800/80 px-2.5 py-1 font-mono text-[11px] text-slate-300">
+                                <span className="rounded-sm bg-slate-800/90 px-2 py-0.5 font-mono text-[11px] text-slate-300">
                                   {formatCreatedDate(tournament.createdAt)}
                                 </span>
                                 <Button

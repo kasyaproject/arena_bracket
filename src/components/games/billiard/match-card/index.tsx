@@ -155,12 +155,12 @@ export function BilliardMatchCard({
           : undefined
       }
       className={cn(
-        'w-52 overflow-hidden rounded-lg border bg-slate-900/95 shadow-sm transition-all',
+        'w-52 overflow-hidden rounded-md border bg-slate-900 transition-colors',
         isLive
-          ? 'border-emerald-400/60 shadow-emerald-500/15'
-          : 'border-emerald-900/70',
+          ? 'border-emerald-400/70'
+          : 'border-slate-800',
         canInteract &&
-          'cursor-pointer hover:border-emerald-400/80 hover:shadow-emerald-500/20 focus-visible:outline-2 focus-visible:outline-emerald-400',
+          'cursor-pointer hover:border-emerald-400/80 focus-visible:outline-2 focus-visible:outline-emerald-400',
       )}
     >
       <div className="flex items-center justify-between gap-1.5 border-b border-emerald-900/60 bg-emerald-950/50 px-2 py-1 text-[9px]">

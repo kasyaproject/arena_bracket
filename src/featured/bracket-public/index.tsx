@@ -31,16 +31,30 @@ export function BracketPublicPage() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+      <header className="border-b border-slate-800 bg-slate-950/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500 font-bold text-white">
-              AB
+            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-indigo-500 text-white">
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="square"
+                strokeLinejoin="miter"
+                aria-hidden="true"
+              >
+                <path d="M4 6h5v5H4" />
+                <path d="M4 13h5v5H4" />
+                <path d="M9 8.5h5v7H9" />
+                <path d="M14 12h6" />
+              </svg>
             </span>
-            <span className="text-base font-semibold tracking-tight text-white">
-              Arena Bracket
+            <span className="font-display text-lg font-extrabold uppercase tracking-wider text-white">
+              Arena<span className="text-indigo-500">Bracket</span>
             </span>
-            <span className="ml-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+            <span className="ml-2 inline-flex items-center gap-1.5 rounded-xs border border-emerald-500/40 bg-emerald-500/12 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
               Live
             </span>
@@ -69,10 +83,10 @@ export function BracketPublicPage() {
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-              <div className="space-y-2">
+            <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-5">
+              <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-2xl font-bold tracking-tight text-white">
+                  <h1 className="font-display text-3xl font-extrabold uppercase tracking-wide text-white">
                     {tournament.name}
                   </h1>
                   <StatusBadge status={tournament.status} />
