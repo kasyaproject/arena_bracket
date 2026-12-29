@@ -1,0 +1,248 @@
+import { MatchCard } from '@/components/match-card'
+import type { Match } from '@/types'
+import { isByeMatch, useBracketView } from './hooks'
+import type { RoundColumn } from './hooks'
+import type { BracketViewProps } from './types'
+
+export function BracketView({
+  tournament,
+  participants,
+  matches,
+  matchGames,
+  editable = false,
+  onSelectMatch,
+  onSwapParticipants,
+  bracketRef,
+}: BracketViewProps) {
+  const {
+    participantMap,
+    isDoubleElim,
+    upperRounds,
+    lowerRounds,
+    grandFinalMatch,
+    thirdPlaceMatch,
+    getGames,
+    roundsContainerRef,
+    registerMatchElement,
+    connectors,
+    canvasSize,
+    draggingParticipantId,
+    dragOverParticipantId,
+    handleDragStart,
+    handleDragOver,
+    handleDragLeave,
+    handleDrop,
+    handleDragEnd,
+  } = useBracketView(participants, matches, matchGames, onSwapParticipants)
+
+  const canDragSeeds = Boolean(onSwapParticipants)
+
+  if (upperRounds.length === 0 && !grandFinalMatch) {
+    return (
+      <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+        Bracket belum dibuat. Tambahkan minimal 2 peserta lalu klik &ldquo;Mulai Turnamen&rdquo;.
+      </div>
+    )
+  }
+
+  function renderMatchNode(match: Match, allowDrag: boolean) {
+    return (
+      <div
+        key={match.id}
+        ref={(node) => registerMatchElement(match.id, node)}
+        className="relative flex items-center"
+      >
+        <MatchCard
+          match={match}
+          participantA={
+            match.participantAId ? (participantMap.get(match.participantAId) ?? null) : null
+          }
+          participantB={
+            match.participantBId ? (participantMap.get(match.participantBId) ?? null) : null
+          }
+          games={getGames(match.id)}
+          scoreFormat={tournament.scoreFormat}
+          gameName={tournament.game}
+          tournamentMetadata={tournament.metadata}
+          defaultBestOf={tournament.bestOf}
+          editable={editable}
+          onSelectMatch={onSelectMatch}
+          draggableParticipants={allowDrag && canDragSeeds}
+          draggingParticipantId={draggingParticipantId}
+          dragOverParticipantId={dragOverParticipantId}
+          onDragStartParticipant={handleDragStart}
+          onDragOverParticipant={handleDragOver}
+          onDragLeaveParticipant={handleDragLeave}
+          onDropParticipant={handleDrop}
+          onDragEndParticipant={handleDragEnd}
+        />
+      </div>
+    )
+  }
+
+  function renderRoundColumns(columns: RoundColumn[], allowDrag: boolean) {
+    return (
+      <div className="flex items-stretch gap-9">
+        {columns.map((roundGroup) => {
+          const isFirstRoundWithByes =
+            roundGroup.round === 1 && roundGroup.matches.some((m) => isByeMatch(m))
+
+          if (isFirstRoundWithByes) {
+            const pairs: Array<{ key: string; visible: Match[] }> = []
+            for (let i = 0; i < roundGroup.matches.length; i += 2) {
+              const first = roundGroup.matches[i]
+              const second = roundGroup.matches[i + 1]
+              const visible = [first, second].filter(
+                (m): m is Match => Boolean(m && !isByeMatch(m)),
+              )
+              pairs.push({
+                key: first?.id ?? `pair-${i}`,
+                visible,
+              })
+            }
+
+            return (
+              <div key={roundGroup.round} className="relative z-10 flex flex-col">
+                <div className="mb-2.5 text-center">
+                  <span className="inline-block rounded-full border border-slate-800 bg-slate-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                    {roundGroup.label}
+                  </span>
+                </div>
+
+                <div className="flex flex-1 flex-col justify-around gap-3.5">
+                  {pairs.map((pair) =>
+                    pair.visible.length === 0 ? (
+                      <div key={pair.key} className="h-[56px] w-48" aria-hidden="true" />
+                    ) : (
+                      <div key={pair.key} className="flex flex-col justify-center gap-2.5">
+                        {pair.visible.map((match) => renderMatchNode(match, allowDrag))}
+                      </div>
+                    ),
+                  )}
+                </div>
+              </div>
+            )
+          }
+
+          return (
+            <div key={roundGroup.round} className="relative z-10 flex flex-col">
+              <div className="mb-2.5 text-center">
+                <span className="inline-block rounded-full border border-slate-800 bg-slate-900 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                  {roundGroup.label}
+                </span>
+              </div>
+
+              <div className="flex flex-1 flex-col justify-around gap-3.5">
+                {roundGroup.matches.map((match) => renderMatchNode(match, allowDrag))}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+
+  return (
+    <div className="overflow-x-auto pb-3">
+      <div
+        ref={bracketRef}
+        className="inline-flex min-w-full flex-col gap-4 rounded-xl border border-slate-800/80 bg-slate-950 p-4"
+      >
+        <div ref={roundsContainerRef} className="relative flex items-stretch gap-9">
+          {canvasSize.width > 0 && canvasSize.height > 0 ? (
+            <svg
+              width={canvasSize.width}
+              height={canvasSize.height}
+              className="pointer-events-none absolute inset-0 z-0 overflow-visible"
+              aria-hidden="true"
+            >
+              {connectors.map((connector) => (
+                <path
+                  key={connector.id}
+                  d={connector.path}
+                  fill="none"
+                  stroke={connector.isDecided ? '#4f46e5' : '#475569'}
+                  strokeWidth={1.5}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  opacity={connector.isDecided ? 0.9 : 0.75}
+                />
+              ))}
+            </svg>
+          ) : null}
+
+          {isDoubleElim ? (
+            <>
+              <div className="relative z-10 flex flex-col gap-6">
+                {upperRounds.length > 0 ? (
+                  <div>
+                    <div className="mb-2">
+                      <span className="inline-block rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+                        Upper Bracket
+                      </span>
+                    </div>
+                    {renderRoundColumns(upperRounds, true)}
+                  </div>
+                ) : null}
+
+                {lowerRounds.length > 0 ? (
+                  <div className="border-t border-slate-800/70 pt-4">
+                    <div className="mb-2">
+                      <span className="inline-block rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-rose-300">
+                        Lower Bracket
+                      </span>
+                    </div>
+                    {renderRoundColumns(lowerRounds, false)}
+                  </div>
+                ) : null}
+              </div>
+
+              {grandFinalMatch ? (
+                <div className="relative z-10 flex flex-col justify-center">
+                  <div className="mb-2.5 text-center">
+                    <span className="inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                      Grand Final
+                    </span>
+                  </div>
+                  {renderMatchNode(grandFinalMatch, false)}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            renderRoundColumns(upperRounds, true)
+          )}
+        </div>
+
+        {thirdPlaceMatch ? (
+          <div className="border-t border-slate-800/80 pt-3.5">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                Perebutan Juara 3
+              </span>
+            </div>
+            <MatchCard
+              match={thirdPlaceMatch}
+              participantA={
+                thirdPlaceMatch.participantAId
+                  ? (participantMap.get(thirdPlaceMatch.participantAId) ?? null)
+                  : null
+              }
+              participantB={
+                thirdPlaceMatch.participantBId
+                  ? (participantMap.get(thirdPlaceMatch.participantBId) ?? null)
+                  : null
+              }
+              games={getGames(thirdPlaceMatch.id)}
+              scoreFormat={tournament.scoreFormat}
+              gameName={tournament.game}
+              tournamentMetadata={tournament.metadata}
+              defaultBestOf={tournament.bestOf}
+              editable={editable}
+              onSelectMatch={onSelectMatch}
+            />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
