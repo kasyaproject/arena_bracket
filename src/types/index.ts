@@ -10,8 +10,10 @@ export type {
   ScoreFormat,
   Tournament,
   TournamentDetails,
+  TournamentEditor,
   TournamentFormat,
   TournamentStandings,
   TournamentStatus,
   TournamentTier,
+  TournamentVisibility,
 } from './tournament'

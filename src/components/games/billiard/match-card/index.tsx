@@ -2,6 +2,7 @@ import { BILLIARD_TYPE_ASSETS } from '@/assets/billiard'
 import { ParticipantAvatar } from '@/components/participant-avatar'
 import type { Participant } from '@/types'
 import { cn } from '@/utils/cn'
+import { formatMatchSchedule } from '@/utils/format-date'
 import type { BilliardMatchCardProps } from './types'
 
 export function BilliardMatchCard({
@@ -21,8 +22,9 @@ export function BilliardMatchCard({
   onDragEndParticipant,
   onTouchStartParticipant,
 }: BilliardMatchCardProps) {
-  const canInteract = Boolean(participantA && participantB && onSelectMatch)
-  const canEdit = Boolean(editable && canInteract)
+  const hasBothPlayers = Boolean(participantA && participantB)
+  const canEdit = Boolean(editable && onSelectMatch)
+  const canInteract = Boolean(onSelectMatch && (editable || hasBothPlayers))
   const canDrag = Boolean(draggableParticipants && !match.isThirdPlace)
 
   const aWon = Boolean(match.winnerId && match.winnerId === match.participantAId)
@@ -35,6 +37,7 @@ export function BilliardMatchCard({
     (sum, rack) => sum + rack.pottedByA.length + rack.pottedByB.length,
     0,
   )
+  const scheduleLabel = formatMatchSchedule(match.scheduledAt)
 
   function renderPlayerRow(
     slot: 'A' | 'B',
@@ -202,18 +205,26 @@ export function BilliardMatchCard({
         {renderPlayerRow('B', participantB, match.scoreB, bWon)}
       </div>
 
-      {meta.note || canInteract || totalBallsLogged > 0 ? (
+      {meta.note || scheduleLabel || canInteract || totalBallsLogged > 0 ? (
         <div className="flex items-center justify-between gap-1.5 border-t border-slate-800/70 bg-slate-950/50 px-2 py-0.5 text-[10px]">
-          <span className="truncate text-slate-400">
-            {meta.note
-              ? meta.note
-              : totalBallsLogged > 0
-                ? `${totalBallsLogged} bola tercatat`
-                : `Race to ${meta.raceTo}`}
+          <span className="truncate font-mono text-[9px] text-slate-400">
+            {scheduleLabel
+              ? scheduleLabel
+              : meta.note
+                ? meta.note
+                : totalBallsLogged > 0
+                  ? `${totalBallsLogged} bola tercatat`
+                  : `Race to ${meta.raceTo}`}
           </span>
           {canEdit ? (
             <span className="shrink-0 text-emerald-300">
-              {match.winnerId ? 'Edit rack' : isLive ? 'Update live' : 'Input rack'}
+              {!hasBothPlayers
+                ? 'Atur jadwal'
+                : match.winnerId
+                  ? 'Edit rack'
+                  : isLive
+                    ? 'Update live'
+                    : 'Input rack'}
             </span>
           ) : canInteract ? (
             <span className="shrink-0 text-emerald-300">Lihat bola</span>

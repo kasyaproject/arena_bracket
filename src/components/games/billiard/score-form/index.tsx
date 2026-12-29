@@ -1,6 +1,7 @@
 import { POOL_BALL_ASSETS, SNOOKER_BALL_ASSETS } from '@/assets/billiard'
 import { BilliardRackHistory } from '@/components/games/billiard/rack-history'
 import { Button } from '@/components/button'
+import { DatePicker } from '@/components/date-picker'
 import { Input } from '@/components/input'
 import {
   SNOOKER_BALL_KEYS,
@@ -26,6 +27,8 @@ export function BilliardScoreForm({
     discipline,
     tableNumber,
     setTableNumber,
+    scheduledAtInput,
+    setScheduledAtInput,
     scoreA,
     scoreB,
     winnerId,
@@ -71,26 +74,60 @@ export function BilliardScoreForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <Input
-        label="Nomor Meja"
-        placeholder="Meja 1 / TV Table"
-        value={tableNumber}
-        onChange={(event) => setTableNumber(event.target.value)}
-      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input
+          label="Nomor Meja"
+          placeholder="Meja 1 / TV Table"
+          value={tableNumber}
+          onChange={(event) => setTableNumber(event.target.value)}
+        />
+        <DatePicker
+          showTime
+          label="Tanggal & Jam Match (WIB)"
+          value={scheduledAtInput}
+          onChange={setScheduledAtInput}
+        />
+      </div>
 
       {/* Live Auto-computed Scoreboard */}
       <div className="flex items-center justify-between gap-2 rounded-md border border-emerald-900/60 bg-emerald-950/25 px-3 py-3 sm:gap-4 sm:px-5 sm:py-3.5">
         <div className="min-w-0 flex-1">
-          <p className={cn('truncate text-xs font-semibold sm:text-sm', aWon ? 'text-emerald-300' : 'text-white')}>
+          <p className="truncate text-xs font-semibold text-white sm:text-sm">
             {participantA.name}
           </p>
         </div>
 
         <div className="flex shrink-0 flex-col items-center">
-          <div className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1 font-mono text-lg font-bold text-emerald-300 sm:px-4 sm:py-1.5 sm:text-xl">
-            <span>{scoreA}</span>
-            <span className="text-slate-600">-</span>
-            <span>{scoreB}</span>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {winnerId ? (
+              <span
+                className={cn(
+                  'rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider',
+                  aWon
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-rose-500/20 text-rose-300',
+                )}
+              >
+                {aWon ? 'Win' : 'Lose'}
+              </span>
+            ) : null}
+            <div className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1 font-mono text-lg font-bold text-white sm:px-4 sm:py-1.5 sm:text-xl">
+              <span>{scoreA}</span>
+              <span className="text-slate-600">-</span>
+              <span>{scoreB}</span>
+            </div>
+            {winnerId ? (
+              <span
+                className={cn(
+                  'rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider',
+                  bWon
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-rose-500/20 text-rose-300',
+                )}
+              >
+                {bWon ? 'Win' : 'Lose'}
+              </span>
+            ) : null}
           </div>
           <span className="mt-1 font-mono text-[10px] font-medium uppercase tracking-wider text-slate-400">
             Race to {raceTo}
@@ -98,7 +135,7 @@ export function BilliardScoreForm({
         </div>
 
         <div className="min-w-0 flex-1 text-right">
-          <p className={cn('truncate text-xs font-semibold sm:text-sm', bWon ? 'text-emerald-300' : 'text-white')}>
+          <p className="truncate text-xs font-semibold text-white sm:text-sm">
             {participantB.name}
           </p>
         </div>

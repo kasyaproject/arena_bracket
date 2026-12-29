@@ -148,6 +148,23 @@ html[data-theme='light'] .bg-rose-600\/90 {
   z-index: 9999;
 }
 
+.theme-toggle-transition {
+  view-transition-name: theme-toggle;
+}
+
+::view-transition-group(theme-toggle) {
+  z-index: 10000;
+  animation: none;
+}
+
+::view-transition-old(theme-toggle) {
+  display: none;
+}
+
+::view-transition-new(theme-toggle) {
+  animation: none;
+}
+
 /* Billiard ball DnD enter / exit / pickup animations */
 @keyframes ball-pop-in {
   0% {

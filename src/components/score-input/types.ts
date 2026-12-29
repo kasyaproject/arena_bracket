@@ -5,6 +5,7 @@ export interface ScoreInputSubmitPayload {
   scoreB: number | null
   winnerId: string | null
   bestOf?: BestOfValue | null
+  scheduledAt?: string | null
   metadata?: Record<string, unknown>
   games?: Array<{
     gameNumber: number

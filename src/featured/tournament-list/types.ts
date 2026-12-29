@@ -3,6 +3,7 @@ import type { Game, Tournament, TournamentFormat, TournamentTier } from '@/types
 export type TournamentSectionKey = 'ongoing' | 'upcoming' | 'completed'
 
 export interface UseTournamentListReturn {
+  currentUserId: string | null
   game: Game | null
   tournaments: Tournament[]
   groupedTournaments: Record<TournamentSectionKey, Tournament[]>

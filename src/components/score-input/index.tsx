@@ -1,13 +1,117 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { Button } from '@/components/button'
+import { DatePicker } from '@/components/date-picker'
 import { Input } from '@/components/input'
 import { Modal } from '@/components/modal'
 import { Select } from '@/components/select'
-import { getBilliardTournamentMetadata, getGameProfile } from '@/lib/game-profiles'
+import {
+  getBilliardMatchMetadata,
+  getBilliardTournamentMetadata,
+  getGameProfile,
+} from '@/lib/game-profiles'
 import type { BestOfValue, Match, MatchGame, Participant, ScoreFormat } from '@/types'
 import { cn } from '@/utils/cn'
+import { normalizeScheduleIso } from '@/utils/format-date'
 import { BilliardScoreForm } from '@/components/games/billiard'
 import { useScoreInput } from './hooks'
 import type { ScoreInputProps, ScoreInputSubmitPayload } from './types'
+
+function MatchScheduleOnlyForm({
+  match,
+  participantA,
+  participantB,
+  isBilliard,
+  tournamentMetadata,
+  isSaving,
+  onClose,
+  onSubmit,
+}: {
+  match: Match
+  participantA: Participant | null
+  participantB: Participant | null
+  isBilliard: boolean
+  tournamentMetadata?: Record<string, unknown>
+  isSaving: boolean
+  onClose: () => void
+  onSubmit: (payload: ScoreInputSubmitPayload) => Promise<void>
+}) {
+  const billiardDefaults = getBilliardTournamentMetadata(tournamentMetadata)
+  const billiardMeta = getBilliardMatchMetadata(match.metadata, billiardDefaults)
+
+  const [scheduledAtInput, setScheduledAtInput] = useState(match.scheduledAt ?? '')
+  const [tableNumber, setTableNumber] = useState(() => billiardMeta.tableNumber)
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    await onSubmit({
+      scoreA: match.scoreA,
+      scoreB: match.scoreB,
+      winnerId: match.winnerId,
+      scheduledAt: normalizeScheduleIso(scheduledAtInput),
+      metadata: isBilliard
+        ? {
+            ...match.metadata,
+            ...billiardMeta,
+            tableNumber: tableNumber.trim(),
+          }
+        : match.metadata,
+    })
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="flex items-center justify-between gap-2 rounded-md border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-sm">
+        <span className={cn('truncate font-medium', !participantA && 'italic text-slate-500')}>
+          {participantA ? participantA.name : 'TBD'}
+        </span>
+        <span className="shrink-0 font-mono text-xs text-slate-500">VS</span>
+        <span
+          className={cn(
+            'truncate text-right font-medium',
+            !participantB && 'italic text-slate-500',
+          )}
+        >
+          {participantB ? participantB.name : 'TBD'}
+        </span>
+      </div>
+
+      <DatePicker
+        showTime
+        label="Tanggal & Jam Pertandingan (WIB)"
+        value={scheduledAtInput}
+        onChange={setScheduledAtInput}
+      />
+
+      {isBilliard ? (
+        <Input
+          label="Nomor Meja (Opsional)"
+          placeholder="Meja 1 / TV Table"
+          value={tableNumber}
+          onChange={(event) => setTableNumber(event.target.value)}
+        />
+      ) : null}
+
+      <p className="text-xs text-slate-400">
+        Skor baru bisa diinput setelah kedua peserta di pertandingan ini sudah terisi.
+      </p>
+
+      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+        <Button
+          variant="secondary"
+          onClick={onClose}
+          disabled={isSaving}
+          className="w-full sm:w-auto"
+        >
+          Batal
+        </Button>
+        <Button type="submit" isLoading={isSaving} className="w-full sm:w-auto">
+          Simpan Jadwal
+        </Button>
+      </div>
+    </form>
+  )
+}
 
 interface ScoreInputFormProps {
   match: Match
@@ -34,6 +138,8 @@ function ScoreInputForm({
 }: ScoreInputFormProps) {
   const {
     matchBestOf,
+    scheduledAtInput,
+    setScheduledAtInput,
     scoreA,
     setScoreA,
     scoreB,
@@ -54,6 +160,13 @@ function ScoreInputForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <DatePicker
+        showTime
+        label="Tanggal & Jam Pertandingan (WIB)"
+        value={scheduledAtInput}
+        onChange={setScheduledAtInput}
+      />
+
       {scoreFormat === 'score' ? (
         <div className="grid grid-cols-2 gap-4">
           <Input
@@ -64,7 +177,6 @@ function ScoreInputForm({
             value={scoreA}
             onChange={(event) => setScoreA(event.target.value)}
             placeholder="0"
-            required
           />
           <Input
             label={participantB.name}
@@ -74,7 +186,6 @@ function ScoreInputForm({
             value={scoreB}
             onChange={(event) => setScoreB(event.target.value)}
             placeholder="0"
-            required
           />
         </div>
       ) : (
@@ -196,31 +307,52 @@ export function ScoreInput({
   onClose,
   onSubmit,
 }: ScoreInputProps) {
-  if (!isOpen || !match || !participantA || !participantB) return null
+  if (!isOpen || !match) return null
 
   const gameProfile = getGameProfile(gameName)
   const isBilliard = gameProfile.key === 'billiard'
+  const hasBothPlayers = Boolean(participantA && participantB)
 
   return (
     <Modal
       isOpen={isOpen}
-      size={isBilliard ? 'xl' : 'md'}
-      title={isBilliard ? 'Skor Rack Billiard' : 'Input Skor Pertandingan'}
+      size={hasBothPlayers && isBilliard ? 'xl' : 'md'}
+      title={
+        !hasBothPlayers
+          ? 'Atur Jadwal Pertandingan'
+          : isBilliard
+            ? 'Skor Rack Billiard'
+            : 'Input Skor Pertandingan'
+      }
       description={
-        isBilliard
-          ? 'Pilih rack, drag & drop bola masuk, lalu tentukan pemenang rack — skor otomatis terhitung.'
-          : scoreFormat === 'best-of'
-            ? 'Pilih pemenang di setiap game (jumlah game bisa disesuaikan khusus match ini).'
-            : 'Masukkan skor akhir kedua peserta (tidak boleh seri).'
+        !hasBothPlayers
+          ? 'Tentukan tanggal & jam (serta meja) pertandingan sebelum peserta ditentukan.'
+          : isBilliard
+            ? 'Pilih rack, drag & drop bola masuk, lalu tentukan pemenang rack — skor otomatis terhitung.'
+            : scoreFormat === 'best-of'
+              ? 'Pilih pemenang di setiap game (jumlah game bisa disesuaikan khusus match ini).'
+              : 'Masukkan skor akhir kedua peserta (tidak boleh seri).'
       }
       onClose={onClose}
     >
-      {isBilliard ? (
-        <BilliardScoreForm
+      {!hasBothPlayers ? (
+        <MatchScheduleOnlyForm
           key={match.id}
           match={match}
           participantA={participantA}
           participantB={participantB}
+          isBilliard={isBilliard}
+          tournamentMetadata={tournamentMetadata}
+          isSaving={isSaving}
+          onClose={onClose}
+          onSubmit={onSubmit}
+        />
+      ) : isBilliard ? (
+        <BilliardScoreForm
+          key={match.id}
+          match={match}
+          participantA={participantA!}
+          participantB={participantB!}
           tournamentDefaults={getBilliardTournamentMetadata(tournamentMetadata)}
           isSaving={isSaving}
           onClose={onClose}
@@ -230,8 +362,8 @@ export function ScoreInput({
         <ScoreInputForm
           key={match.id}
           match={match}
-          participantA={participantA}
-          participantB={participantB}
+          participantA={participantA!}
+          participantB={participantB!}
           existingGames={existingGames}
           scoreFormat={scoreFormat}
           bestOf={bestOf}

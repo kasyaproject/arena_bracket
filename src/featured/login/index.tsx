@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router'
 import { Button } from '@/components/button'
+import { POST_LOGIN_REDIRECT_KEY } from '@/components/protected-route'
 import { useLogin } from './hooks'
 
 export function LoginPage() {
@@ -15,6 +16,11 @@ export function LoginPage() {
   }
 
   if (isAuthenticated) {
+    const redirectTo = window.sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY)
+    if (redirectTo) {
+      window.sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY)
+      return <Navigate to={redirectTo} replace />
+    }
     return <Navigate to="/" replace />
   }
 
@@ -58,7 +64,7 @@ export function LoginPage() {
             size="lg"
             isLoading={isSubmitting}
             onClick={handleGoogleLogin}
-            className="w-full bg-white text-slate-900 hover:bg-slate-100 active:bg-slate-200"
+            className="w-full border-[#d4d4d8] bg-white text-[#111110] shadow-xs hover:bg-[#f4f4f2] active:bg-[#e4e4e7]"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
               <path

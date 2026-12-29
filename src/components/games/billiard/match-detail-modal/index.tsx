@@ -4,6 +4,7 @@ import { BilliardRackHistory } from '@/components/games/billiard/rack-history'
 import { Modal } from '@/components/modal'
 import { getBilliardMatchMetadata } from '@/lib/game-profiles'
 import { cn } from '@/utils/cn'
+import { formatMatchSchedule } from '@/utils/format-date'
 import type { BilliardMatchDetailModalProps } from './types'
 
 export function BilliardMatchDetailModal({
@@ -31,12 +32,14 @@ export function BilliardMatchDetailModal({
       ? meta.racks.filter((r) => r.rackNumber === selectedRackNumber)
       : meta.racks
 
+  const scheduleLabel = formatMatchSchedule(match.scheduledAt)
+
   return (
     <Modal
       isOpen={isOpen}
       size="xl"
       title="Detail Pertandingan Billiard"
-      description={`${meta.discipline} • Race to ${meta.raceTo}${meta.tableNumber ? ` • ${meta.tableNumber}` : ''}`}
+      description={`${meta.discipline} • Race to ${meta.raceTo}${meta.tableNumber ? ` • ${meta.tableNumber}` : ''}${scheduleLabel ? ` • ${scheduleLabel}` : ''}`}
       onClose={() => {
         setSelectedRackNumber(null)
         onClose()
@@ -46,12 +49,7 @@ export function BilliardMatchDetailModal({
         {/* Match scoreboard header */}
         <div className="flex items-center justify-between gap-2 rounded-md border border-emerald-900/60 bg-emerald-950/30 p-3 sm:gap-3 sm:p-4">
           <div className="min-w-0 flex-1">
-            <p
-              className={cn(
-                'truncate text-xs font-semibold sm:text-sm',
-                aWon ? 'text-emerald-300' : 'text-white',
-              )}
-            >
+            <p className="truncate text-xs font-semibold text-white sm:text-sm">
               {participantA.name}
             </p>
           </div>
@@ -62,18 +60,37 @@ export function BilliardMatchDetailModal({
               alt={meta.discipline}
               className="hidden h-7 w-7 rounded-md sm:block"
             />
+            {match.winnerId ? (
+              <span
+                className={cn(
+                  'rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider',
+                  aWon
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-rose-500/20 text-rose-300',
+                )}
+              >
+                {aWon ? 'Win' : 'Lose'}
+              </span>
+            ) : null}
             <span className="rounded-md bg-slate-900 px-2.5 py-1 font-mono text-sm font-bold text-white sm:px-3 sm:py-1.5 sm:text-base">
               {match.scoreA ?? 0} - {match.scoreB ?? 0}
             </span>
+            {match.winnerId ? (
+              <span
+                className={cn(
+                  'rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider',
+                  bWon
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-rose-500/20 text-rose-300',
+                )}
+              >
+                {bWon ? 'Win' : 'Lose'}
+              </span>
+            ) : null}
           </div>
 
           <div className="min-w-0 flex-1 text-right">
-            <p
-              className={cn(
-                'truncate text-xs font-semibold sm:text-sm',
-                bWon ? 'text-emerald-300' : 'text-white',
-              )}
-            >
+            <p className="truncate text-xs font-semibold text-white sm:text-sm">
               {participantB.name}
             </p>
           </div>

@@ -5,8 +5,8 @@ import { useNavigate } from 'react-router'
 import { useAuth } from '@/hooks/use-auth'
 import { fetchGames } from '@/lib/api/games'
 import { createTournament } from '@/lib/api/tournaments'
-import { getGameProfile } from '@/lib/game-profiles'
-import type { Game, TournamentTier } from '@/types'
+import { getGameProfile, isGameAvailable } from '@/lib/game-profiles'
+import type { Game, TournamentTier, TournamentVisibility } from '@/types'
 import { MAX_PARTICIPANTS } from '@/utils/bracket'
 import type { UseCreateTournamentModalReturn } from './types'
 
@@ -24,6 +24,9 @@ export function useCreateTournamentModal(
   const [name, setName] = useState('')
   const [selectedGameId, setSelectedGameId] = useState(defaultGameId ?? '')
   const [tier, setTier] = useState<TournamentTier>('C')
+  const [visibility, setVisibility] = useState<TournamentVisibility>('public')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const gamesQuery = useQuery({
@@ -32,12 +35,17 @@ export function useCreateTournamentModal(
     enabled: isOpen,
   })
 
-  const games = gamesQuery.data ?? EMPTY_GAMES
+  const allGames = gamesQuery.data ?? EMPTY_GAMES
+  const games = allGames.filter((g) => isGameAvailable(g.name))
+  const effectiveGameId = selectedGameId || defaultGameId || (games.length === 1 ? games[0].id : '')
 
   const createMutation = useMutation({
     mutationFn: createTournament,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['tournaments', 'mine'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['tournaments', 'mine'] }),
+        queryClient.invalidateQueries({ queryKey: ['tournaments', 'public'] }),
+      ])
     },
   })
 
@@ -52,9 +60,14 @@ export function useCreateTournamentModal(
       return
     }
 
-    const selectedGame = games.find((g) => g.id === selectedGameId)
+    const selectedGame = allGames.find((g) => g.id === effectiveGameId)
     if (!selectedGame) {
       setErrorMessage('Silakan pilih Game / Cabang terlebih dahulu.')
+      return
+    }
+
+    if (startDate && endDate && endDate < startDate) {
+      setErrorMessage('Tanggal berakhir tidak boleh sebelum tanggal mulai.')
       return
     }
 
@@ -71,6 +84,9 @@ export function useCreateTournamentModal(
         bestOf: effectiveScoreFormat === 'best-of' ? 3 : null,
         roundBestOf: {},
         hasThirdPlaceMatch: false,
+        visibility,
+        startDate: startDate || null,
+        endDate: endDate || null,
         metadata: {
           tier,
           ...(isBilliard ? { discipline: '9-Ball', defaultRaceTo: 5 } : {}),
@@ -78,6 +94,8 @@ export function useCreateTournamentModal(
       })
       setName('')
       setSelectedGameId('')
+      setStartDate('')
+      setEndDate('')
       onClose()
       navigate(`/tournaments/${created.id}`)
     } catch (error) {
@@ -90,10 +108,16 @@ export function useCreateTournamentModal(
     isLoadingGames: gamesQuery.isLoading,
     name,
     setName,
-    selectedGameId,
+    selectedGameId: effectiveGameId,
     setSelectedGameId,
     tier,
     setTier,
+    visibility,
+    setVisibility,
+    startDate,
+    setStartDate,
+    endDate,
+    setEndDate,
     isSubmitting: createMutation.isPending,
     errorMessage,
     handleSubmit,

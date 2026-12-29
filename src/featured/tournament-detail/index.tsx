@@ -2,14 +2,19 @@ import { Link } from 'react-router'
 import { BracketView } from '@/components/bracket-view'
 import { Button } from '@/components/button'
 import { ExportActions } from '@/components/export-actions'
+import { BilliardMatchDetailModal } from '@/components/games/billiard'
 import { ParticipantsGrid } from '@/components/participants-grid'
 import { ScoreInput } from '@/components/score-input'
 import { StandingsBanner } from '@/components/standings-banner'
 import { StatusBadge } from '@/components/status-badge'
+import { NotFoundPage } from '@/featured/not-found'
+import { UnauthorizedPage } from '@/featured/unauthorized'
 import { getBilliardTournamentMetadata, getGameProfile } from '@/lib/game-profiles'
+import { formatTournamentDateRange } from '@/utils/format-date'
 import { DraftSettings } from './components/draft-settings'
 import { ParticipantLogoModal } from './components/participant-logo-modal'
 import { ParticipantManager } from './components/participant-manager'
+import { ShareAccessModal } from './components/share-access-modal'
 import { useTournamentDetail } from './hooks'
 
 export function TournamentDetailPage() {
@@ -19,11 +24,17 @@ export function TournamentDetailPage() {
     matches,
     previewMatches,
     matchGames,
+    editors,
+    isOwner,
+    isEditor,
+    canEdit,
     isLoading,
     isBusy,
     errorMessage,
     actionError,
     copiedShareLink,
+    copiedEditLink,
+    isShareAccessOpen,
     selectedMatch,
     selectedParticipantA,
     selectedParticipantB,
@@ -32,6 +43,7 @@ export function TournamentDetailPage() {
     bracketRef,
     setSelectedMatch,
     setEditingLogoParticipant,
+    setIsShareAccessOpen,
     handleUpdateSettings,
     handleAddParticipants,
     handleRemoveParticipant,
@@ -42,6 +54,10 @@ export function TournamentDetailPage() {
     handleResetBracket,
     handleSaveScore,
     handleCopyShareLink,
+    handleUpdateVisibility,
+    handleCopyEditLink,
+    handleRegenerateEditLink,
+    handleRemoveEditor,
   } = useTournamentDetail()
 
   if (isLoading) {
@@ -54,15 +70,19 @@ export function TournamentDetailPage() {
   }
 
   if (errorMessage || !tournament) {
+    return <NotFoundPage />
+  }
+
+  if (!canEdit && tournament.visibility === 'private') {
     return (
-      <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 text-sm text-rose-300">
-        <p>{errorMessage ?? 'Turnamen tidak ditemukan.'}</p>
-        <Link to="/" className="mt-4 inline-block text-indigo-300 underline">
-          Kembali ke daftar turnamen
-        </Link>
-      </div>
+      <UnauthorizedPage
+        title="Turnamen Privat"
+        description="Turnamen ini bersifat privat dan hanya dapat dikelola oleh pembuat atau editor yang diundang. Untuk menonton, minta link penonton resmi dari panitia."
+      />
     )
   }
+
+  const isBilliard = getGameProfile(tournament.game).key === 'billiard'
 
   return (
     <div className="space-y-6">
@@ -79,6 +99,21 @@ export function TournamentDetailPage() {
               {tournament.name}
             </h1>
             <StatusBadge status={tournament.status} />
+            {tournament.visibility === 'private' ? (
+              <span className="inline-flex items-center rounded-xs border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                Privat
+              </span>
+            ) : null}
+            {isEditor && !isOwner ? (
+              <span className="inline-flex items-center rounded-xs border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+                Editor
+              </span>
+            ) : null}
+            {!canEdit ? (
+              <span className="inline-flex items-center rounded-xs border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                Lihat Saja
+              </span>
+            ) : null}
           </div>
           <div className="flex flex-wrap gap-2 text-xs text-slate-400">
             <span>{tournament.game}</span>
@@ -101,6 +136,14 @@ export function TournamentDetailPage() {
             </span>
             <span>•</span>
             <span>{participants.length} peserta</span>
+            {tournament.startDate || tournament.endDate ? (
+              <>
+                <span>•</span>
+                <span className="font-mono text-slate-300">
+                  {formatTournamentDateRange(tournament.startDate, tournament.endDate)}
+                </span>
+              </>
+            ) : null}
             {tournament.format === 'single-elimination' && tournament.hasThirdPlaceMatch ? (
               <>
                 <span>•</span>
@@ -111,25 +154,28 @@ export function TournamentDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={handleCopyShareLink}>
-            {copiedShareLink ? 'Link Tersalin!' : 'Salin Link Penonton'}
-          </Button>
-          <Link to={`/b/${tournament.slug}`} target="_blank" rel="noreferrer">
-            <Button variant="ghost" size="sm">
-              Buka View Penonton ↗
+          {isOwner ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsShareAccessOpen(true)}
+            >
+              Akses Edit
             </Button>
-          </Link>
+          ) : null}
           {tournament.status !== 'draft' ? (
             <>
               <ExportActions bracketRef={bracketRef} tournamentName={tournament.name} />
-              <Button
-                variant="danger"
-                size="sm"
-                disabled={isBusy}
-                onClick={handleResetBracket}
-              >
-                Reset Bracket
-              </Button>
+              {canEdit ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={isBusy}
+                  onClick={handleResetBracket}
+                >
+                  Reset Bracket
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>
@@ -142,116 +188,155 @@ export function TournamentDetailPage() {
       ) : null}
 
       {tournament.status === 'draft' ? (
-        <div className="space-y-6">
-          <DraftSettings
-            tournament={tournament}
-            isBusy={isBusy}
-            onUpdateSettings={handleUpdateSettings}
-          />
-          <ParticipantManager
-            participants={participants}
-            maxParticipants={tournament.maxParticipants}
-            isBusy={isBusy}
-            onAddParticipants={handleAddParticipants}
-            onRemoveParticipant={handleRemoveParticipant}
-            onEditParticipantLogo={setEditingLogoParticipant}
-          />
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        canEdit ? (
+          <div className="space-y-6">
+            <DraftSettings
+              tournament={tournament}
+              isBusy={isBusy}
+              onUpdateSettings={handleUpdateSettings}
+            />
+            <ParticipantManager
+              participants={participants}
+              maxParticipants={tournament.maxParticipants}
+              isBusy={isBusy}
+              onAddParticipants={handleAddParticipants}
+              onRemoveParticipant={handleRemoveParticipant}
+              onEditParticipantLogo={setEditingLogoParticipant}
+            />
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-white">Preview Bracket</h2>
+                  <p className="text-xs text-slate-400">
+                    Drag &amp; drop tim di ronde pertama untuk menukar posisi seeding, atau klik
+                    Acak Seeding.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={participants.length < 2 || isBusy}
+                    onClick={handleShuffleParticipants}
+                  >
+                    Acak Seeding
+                  </Button>
+                  <span className="rounded-xs border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
+                    Preview
+                  </span>
+                </div>
+              </div>
+              <BracketView
+                tournament={tournament}
+                participants={participants}
+                matches={previewMatches}
+                matchGames={[]}
+                editable={false}
+                onSwapParticipants={handleSwapParticipants}
+              />
+            </div>
+            <div className="flex flex-col gap-3 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div>
-                <h2 className="text-base font-semibold text-white">Preview Bracket</h2>
+                <p className="text-sm font-medium text-white">Siap memulai turnamen?</p>
                 <p className="text-xs text-slate-400">
-                  Drag &amp; drop tim di ronde pertama untuk menukar posisi seeding, atau klik Acak
-                  Seeding.
+                  {participants.length < 2
+                    ? 'Tambahkan minimal 2 peserta untuk memulai turnamen.'
+                    : 'Bracket akan dikunci dan skor pertandingan sudah bisa mulai diinput.'}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={participants.length < 2 || isBusy}
-                  onClick={handleShuffleParticipants}
-                >
-                  Acak Seeding
-                </Button>
-                <span className="rounded-full border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-medium text-indigo-300">
-                  Preview
-                </span>
-              </div>
+              <Button
+                size="lg"
+                disabled={participants.length < 2}
+                isLoading={isBusy}
+                onClick={handleStartTournament}
+                className="w-full sm:w-auto"
+              >
+                Mulai Turnamen & Buat Bracket
+              </Button>
             </div>
-            <BracketView
-              tournament={tournament}
-              participants={participants}
-              matches={previewMatches}
-              matchGames={[]}
-              editable={false}
-              onSwapParticipants={handleSwapParticipants}
-            />
           </div>
-          <div className="flex flex-col gap-3 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-            <div>
-              <p className="text-sm font-medium text-white">Siap memulai turnamen?</p>
-              <p className="text-xs text-slate-400">
-                {participants.length < 2
-                  ? 'Tambahkan minimal 2 peserta untuk memulai turnamen.'
-                  : 'Bracket akan dikunci dan skor pertandingan sudah bisa mulai diinput.'}
-              </p>
-            </div>
-            <Button
-              size="lg"
-              disabled={participants.length < 2}
-              isLoading={isBusy}
-              onClick={handleStartTournament}
-              className="w-full sm:w-auto"
-            >
-              Mulai Turnamen & Buat Bracket
-            </Button>
+        ) : (
+          <div className="rounded-md border border-dashed border-slate-800 bg-slate-900/40 p-10 text-center text-sm text-slate-400">
+            Turnamen masih dalam persiapan oleh panitia. Bracket akan tampil otomatis begitu
+            turnamen dimulai.
           </div>
-        </div>
+        )
       ) : (
         <div className="space-y-6">
           <StandingsBanner matches={matches} participants={participants} />
           <ParticipantsGrid participants={participants} />
 
           <div className="space-y-3">
-            <p className="text-xs text-slate-400">
-              Klik kartu pertandingan yang sudah memiliki kedua peserta untuk mengisi atau mengubah
-              skor.
-            </p>
+            {canEdit ? (
+              <p className="text-xs text-slate-400">
+                Klik kartu pertandingan yang sudah memiliki kedua peserta untuk mengisi atau
+                mengubah skor.
+              </p>
+            ) : null}
             <BracketView
               tournament={tournament}
               participants={participants}
               matches={matches}
               matchGames={matchGames}
-              editable
-              onSelectMatch={setSelectedMatch}
+              editable={canEdit}
+              onSelectMatch={canEdit || isBilliard ? setSelectedMatch : undefined}
               bracketRef={bracketRef}
             />
           </div>
         </div>
       )}
 
-      <ParticipantLogoModal
-        participant={editingLogoParticipant}
-        isSaving={isBusy}
-        onClose={() => setEditingLogoParticipant(null)}
-        onSaveLogo={handleUpdateParticipantLogo}
-      />
+      {canEdit ? (
+        <>
+          <ParticipantLogoModal
+            participant={editingLogoParticipant}
+            isSaving={isBusy}
+            onClose={() => setEditingLogoParticipant(null)}
+            onSaveLogo={handleUpdateParticipantLogo}
+          />
 
-      <ScoreInput
-        isOpen={Boolean(selectedMatch)}
-        match={selectedMatch}
-        participantA={selectedParticipantA}
-        participantB={selectedParticipantB}
-        existingGames={selectedMatchGames}
-        gameName={tournament.game}
-        tournamentMetadata={tournament.metadata}
-        scoreFormat={tournament.scoreFormat}
-        bestOf={tournament.bestOf}
-        isSaving={isBusy}
-        onClose={() => setSelectedMatch(null)}
-        onSubmit={handleSaveScore}
-      />
+          <ScoreInput
+            isOpen={Boolean(selectedMatch)}
+            match={selectedMatch}
+            participantA={selectedParticipantA}
+            participantB={selectedParticipantB}
+            existingGames={selectedMatchGames}
+            gameName={tournament.game}
+            tournamentMetadata={tournament.metadata}
+            scoreFormat={tournament.scoreFormat}
+            bestOf={tournament.bestOf}
+            isSaving={isBusy}
+            onClose={() => setSelectedMatch(null)}
+            onSubmit={handleSaveScore}
+          />
+        </>
+      ) : isBilliard ? (
+        <BilliardMatchDetailModal
+          isOpen={Boolean(selectedMatch)}
+          match={selectedMatch}
+          participantA={selectedParticipantA}
+          participantB={selectedParticipantB}
+          tournamentDefaults={getBilliardTournamentMetadata(tournament.metadata)}
+          onClose={() => setSelectedMatch(null)}
+        />
+      ) : null}
+
+      {isOwner ? (
+        <ShareAccessModal
+          isOpen={isShareAccessOpen}
+          tournament={tournament}
+          editors={editors}
+          copiedShareLink={copiedShareLink}
+          copiedEditLink={copiedEditLink}
+          isBusy={isBusy}
+          onClose={() => setIsShareAccessOpen(false)}
+          onUpdateVisibility={handleUpdateVisibility}
+          onCopyShareLink={handleCopyShareLink}
+          onCopyEditLink={handleCopyEditLink}
+          onRegenerateEditLink={handleRegenerateEditLink}
+          onRemoveEditor={handleRemoveEditor}
+        />
+      ) : null}
     </div>
   )
 }

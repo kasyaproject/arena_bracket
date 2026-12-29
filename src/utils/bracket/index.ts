@@ -116,7 +116,8 @@ function generateSingleEliminationBracket({
         nextMatchSlot: null,
         loserNextMatchId: null,
         loserNextMatchSlot: null,
-        metadata: {},
+        scheduledAt: null,
+    metadata: {},
       })
     }
     rounds.push(roundMatches)
@@ -151,7 +152,8 @@ function generateSingleEliminationBracket({
       nextMatchSlot: null,
       loserNextMatchId: null,
       loserNextMatchSlot: null,
-      metadata: {},
+      scheduledAt: null,
+    metadata: {},
     }
     const semifinals = rounds[totalRounds - 2]
     for (let i = 0; i < semifinals.length; i += 1) {
@@ -230,7 +232,8 @@ function generateDoubleEliminationBracket({
         nextMatchSlot: null,
         loserNextMatchId: null,
         loserNextMatchSlot: null,
-        metadata: {},
+        scheduledAt: null,
+    metadata: {},
       },
     ]
   }
@@ -271,7 +274,8 @@ function generateDoubleEliminationBracket({
         nextMatchSlot: null,
         loserNextMatchId: null,
         loserNextMatchSlot: null,
-        metadata: {},
+        scheduledAt: null,
+    metadata: {},
       })
     }
     ubRounds.push(roundMatches)
@@ -326,7 +330,8 @@ function generateDoubleEliminationBracket({
         nextMatchSlot: null,
         loserNextMatchId: null,
         loserNextMatchSlot: null,
-        metadata: {},
+        scheduledAt: null,
+    metadata: {},
       })
     }
     lbRounds.push(roundMatches)
@@ -389,6 +394,7 @@ function generateDoubleEliminationBracket({
     nextMatchSlot: null,
     loserNextMatchId: null,
     loserNextMatchSlot: null,
+    scheduledAt: null,
     metadata: {},
   }
 
@@ -697,6 +703,7 @@ export function advanceMatch(
     scoreB: number | null
     winnerId: string | null
     bestOf?: BestOfValue | null
+    scheduledAt?: string | null
     metadata?: Record<string, unknown>
   },
 ): Match[] {
@@ -719,6 +726,7 @@ export function advanceMatch(
     scoreB: result.scoreB,
     winnerId: result.winnerId,
     bestOf: result.bestOf !== undefined ? result.bestOf : current.bestOf,
+    scheduledAt: result.scheduledAt !== undefined ? result.scheduledAt : current.scheduledAt,
     metadata: result.metadata !== undefined ? result.metadata : current.metadata,
   })
 

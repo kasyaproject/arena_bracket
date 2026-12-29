@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import type { Game, TournamentTier } from '@/types'
+import type { Game, TournamentTier, TournamentVisibility } from '@/types'
 
 export interface CreateTournamentModalProps {
   isOpen: boolean
@@ -16,6 +16,12 @@ export interface UseCreateTournamentModalReturn {
   setSelectedGameId: (gameId: string) => void
   tier: TournamentTier
   setTier: (tier: TournamentTier) => void
+  visibility: TournamentVisibility
+  setVisibility: (visibility: TournamentVisibility) => void
+  startDate: string
+  setStartDate: (value: string) => void
+  endDate: string
+  setEndDate: (value: string) => void
   isSubmitting: boolean
   errorMessage: string | null
   handleSubmit: (event: FormEvent) => Promise<void>

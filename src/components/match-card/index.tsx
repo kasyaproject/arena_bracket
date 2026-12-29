@@ -5,6 +5,7 @@ import {
   getGameProfile,
 } from '@/lib/game-profiles'
 import { cn } from '@/utils/cn'
+import { formatMatchSchedule } from '@/utils/format-date'
 import { BilliardMatchCard } from '@/components/games/billiard'
 import type { MatchCardProps } from './types'
 
@@ -61,13 +62,15 @@ export function MatchCard({
     !match.isThirdPlace &&
     Boolean(participantA) !== Boolean(participantB)
 
-  const canEdit = Boolean(editable && participantA && participantB && onSelectMatch)
+  const canEdit = Boolean(editable && !isBye && onSelectMatch)
+  const hasBothPlayers = Boolean(participantA && participantB)
   const canDragRound = Boolean(draggableParticipants && !match.isThirdPlace)
 
   const aWon = Boolean(match.winnerId && match.winnerId === match.participantAId)
   const bWon = Boolean(match.winnerId && match.winnerId === match.participantBId)
 
   const completedGames = games.filter((g) => Boolean(g.winnerId))
+  const scheduleLabel = formatMatchSchedule(match.scheduledAt)
 
   function renderRow(
     slot: 'A' | 'B',
@@ -223,16 +226,22 @@ export function MatchCard({
         </div>
       ) : null}
 
-      {canEdit || scoreFormat === 'best-of' ? (
-        <div className="flex items-center justify-between border-t border-slate-800/70 bg-slate-950/40 px-2 py-0.5 text-[10px]">
-          {scoreFormat === 'best-of' ? (
-            <span className="font-mono text-slate-400">BO{effectiveBestOf}</span>
-          ) : (
-            <span />
-          )}
+      {canEdit || scoreFormat === 'best-of' || scheduleLabel ? (
+        <div className="flex items-center justify-between gap-1.5 border-t border-slate-800/70 bg-slate-950/40 px-2 py-0.5 text-[10px]">
+          <span className="truncate font-mono text-[9px] text-slate-400">
+            {scheduleLabel
+              ? scheduleLabel
+              : scoreFormat === 'best-of'
+                ? `BO${effectiveBestOf}`
+                : ''}
+          </span>
           {canEdit ? (
-            <span className="text-indigo-300">
-              {match.winnerId ? 'Edit skor' : 'Input skor'}
+            <span className="shrink-0 text-indigo-300">
+              {!hasBothPlayers
+                ? 'Atur jadwal'
+                : match.winnerId
+                  ? 'Edit skor'
+                  : 'Input skor'}
             </span>
           ) : null}
         </div>

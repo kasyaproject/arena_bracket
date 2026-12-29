@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { applyThemeToDocument, useTheme } from '@/hooks/use-theme'
 import type { ThemeMode } from '@/hooks/use-theme'
@@ -26,12 +26,14 @@ function getClipKeyframes(direction: ThemeTransitionDirection): [string, string]
 
 export function useThemeToggle(direction: ThemeTransitionDirection = 'ltr') {
   const { theme, isDark, setTheme } = useTheme()
+  const [visualDark, setVisualDark] = useState(isDark)
   const isTransitioningRef = useRef(false)
 
   const handleToggle = useCallback(async () => {
     if (isTransitioningRef.current) return
 
     const nextTheme: ThemeMode = theme === 'dark' ? 'light' : 'dark'
+    const nextIsDark = nextTheme === 'dark'
     const doc = document as ViewTransitionDocument
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -40,6 +42,7 @@ export function useThemeToggle(direction: ThemeTransitionDirection = 'ltr') {
     if (!doc.startViewTransition || prefersReducedMotion) {
       applyThemeToDocument(nextTheme)
       setTheme(nextTheme)
+      setVisualDark(nextIsDark)
       return
     }
 
@@ -54,6 +57,11 @@ export function useThemeToggle(direction: ThemeTransitionDirection = 'ltr') {
 
       await transition.ready
 
+      // Trigger knob slide & icon rotation live on top of the wipe transition
+      window.requestAnimationFrame(() => {
+        setVisualDark(nextIsDark)
+      })
+
       const [fromClip, toClip] = getClipKeyframes(direction)
       await document.documentElement.animate(
         { clipPath: [fromClip, toClip] },
@@ -66,6 +74,7 @@ export function useThemeToggle(direction: ThemeTransitionDirection = 'ltr') {
     } catch {
       applyThemeToDocument(nextTheme)
       setTheme(nextTheme)
+      setVisualDark(nextIsDark)
     } finally {
       isTransitioningRef.current = false
     }
@@ -73,7 +82,7 @@ export function useThemeToggle(direction: ThemeTransitionDirection = 'ltr') {
 
   return {
     theme,
-    isDark,
+    isDark: visualDark,
     handleToggle,
   }
 }

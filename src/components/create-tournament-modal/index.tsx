@@ -1,8 +1,9 @@
 import { Button } from '@/components/button'
+import { DatePicker } from '@/components/date-picker'
 import { Input } from '@/components/input'
 import { Modal } from '@/components/modal'
 import { Select } from '@/components/select'
-import type { TournamentTier } from '@/types'
+import type { TournamentTier, TournamentVisibility } from '@/types'
 import { TOURNAMENT_TIERS } from '@/utils/tier'
 import { useCreateTournamentModal } from './hooks'
 import type { CreateTournamentModalProps } from './types'
@@ -21,10 +22,18 @@ function CreateTournamentForm({
     setSelectedGameId,
     tier,
     setTier,
+    visibility,
+    setVisibility,
+    startDate,
+    setStartDate,
+    endDate,
+    setEndDate,
     isSubmitting,
     errorMessage,
     handleSubmit,
   } = useCreateTournamentModal(isOpen, defaultGameId, onClose)
+
+  const showGameSelect = !defaultGameId && games.length > 1
 
   const gameOptions = [
     {
@@ -48,20 +57,51 @@ function CreateTournamentForm({
         autoFocus
       />
 
-      <Select
-        label="Game / Cabang"
-        value={selectedGameId}
-        disabled={isLoadingGames}
-        onChange={(event) => setSelectedGameId(event.target.value)}
-        options={gameOptions}
-        required
-      />
+      {showGameSelect ? (
+        <Select
+          label="Game / Cabang"
+          value={selectedGameId}
+          disabled={isLoadingGames}
+          onChange={(event) => setSelectedGameId(event.target.value)}
+          options={gameOptions}
+          required
+        />
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <DatePicker
+          label="Tanggal Mulai"
+          value={startDate}
+          onChange={setStartDate}
+        />
+        <DatePicker
+          label="Tanggal Berakhir"
+          value={endDate}
+          minDate={startDate || undefined}
+          onChange={setEndDate}
+        />
+      </div>
 
       <Select
         label="Tier Turnamen"
         value={tier}
         onChange={(event) => setTier(event.target.value as TournamentTier)}
         options={TOURNAMENT_TIERS}
+      />
+
+      <Select
+        label="Visibilitas"
+        value={visibility}
+        onChange={(event) => setVisibility(event.target.value as TournamentVisibility)}
+        hint={
+          visibility === 'private'
+            ? 'Tidak tampil di tabel global — hanya yang memiliki link yang bisa melihat.'
+            : 'Tampil di tabel turnamen global dan bisa dilihat semua orang.'
+        }
+        options={[
+          { value: 'public', label: 'Publik (Tampil di Tabel Global)' },
+          { value: 'private', label: 'Privat (Hanya Lewat Link)' },
+        ]}
       />
 
       {errorMessage ? (
