@@ -1,5 +1,7 @@
 export type TournamentStatus = 'draft' | 'ongoing' | 'finished'
 
+export type TournamentVisibility = 'public' | 'private'
+
 export type TournamentTier = 'S' | 'A' | 'B' | 'C'
 
 export type TournamentFormat = 'single-elimination' | 'double-elimination'
@@ -34,12 +36,16 @@ export interface Tournament {
   gameId: string | null
   slug: string
   status: TournamentStatus
+  visibility: TournamentVisibility
+  editInviteToken: string | null
   format: TournamentFormat
   maxParticipants: number
   scoreFormat: ScoreFormat
   bestOf: BestOfValue | null
   roundBestOf: RoundBestOfConfig
   hasThirdPlaceMatch: boolean
+  startDate: string | null
+  endDate: string | null
   metadata: Record<string, unknown>
   createdAt: string
 }
@@ -70,6 +76,7 @@ export interface Match {
   nextMatchSlot: MatchSlot | null
   loserNextMatchId: string | null
   loserNextMatchSlot: MatchSlot | null
+  scheduledAt: string | null
   metadata: Record<string, unknown>
 }
 
@@ -80,6 +87,13 @@ export interface MatchGame {
   scoreA: number | null
   scoreB: number | null
   winnerId: string | null
+}
+
+export interface TournamentEditor {
+  tournamentId: string
+  userId: string
+  userEmail: string | null
+  createdAt: string
 }
 
 export interface TournamentDetails {

@@ -4,6 +4,7 @@ import type { ScoreInputSubmitPayload } from '@/components/score-input/types'
 import { getBilliardMatchMetadata } from '@/lib/game-profiles'
 import type { BilliardRackLog, BilliardTournamentMetadata } from '@/lib/game-profiles'
 import type { Match } from '@/types'
+import { normalizeScheduleIso } from '@/utils/format-date'
 
 export type BallDropZone = 'table' | 'A' | 'B'
 
@@ -71,6 +72,7 @@ export function useBilliardScoreForm(params: {
   const raceTo = tournamentDefaults.defaultRaceTo
 
   const [tableNumber, setTableNumber] = useState<string>(initialMeta.tableNumber)
+  const [scheduledAtInput, setScheduledAtInput] = useState<string>(match.scheduledAt ?? '')
   const [racks, setRacks] = useState<BilliardRackLog[]>(() =>
     buildRackList(raceTo, initialMeta.racks, match.scoreA ?? 0, match.scoreB ?? 0),
   )
@@ -528,6 +530,7 @@ export function useBilliardScoreForm(params: {
         scoreA,
         scoreB,
         winnerId,
+        scheduledAt: normalizeScheduleIso(scheduledAtInput),
         metadata: {
           ...match.metadata,
           raceTo,
@@ -547,6 +550,8 @@ export function useBilliardScoreForm(params: {
     discipline,
     tableNumber,
     setTableNumber,
+    scheduledAtInput,
+    setScheduledAtInput,
     scoreA,
     scoreB,
     winnerId,

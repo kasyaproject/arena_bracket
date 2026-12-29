@@ -7,7 +7,9 @@ import { ParticipantsGrid } from '@/components/participants-grid'
 import { StandingsBanner } from '@/components/standings-banner'
 import { StatusBadge } from '@/components/status-badge'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { NotFoundPage } from '@/featured/not-found'
 import { getBilliardTournamentMetadata, getGameProfile } from '@/lib/game-profiles'
+import { formatTournamentDateRange } from '@/utils/format-date'
 import { useBracketPublic } from './hooks'
 
 export function BracketPublicPage() {
@@ -79,9 +81,7 @@ export function BracketPublicPage() {
             <div className="h-96 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
           </div>
         ) : errorMessage || !tournament ? (
-          <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-8 text-center text-sm text-rose-300">
-            Turnamen tidak ditemukan atau link tidak valid.
-          </div>
+          <NotFoundPage />
         ) : (
           <>
             <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-4 sm:p-5">
@@ -107,6 +107,14 @@ export function BracketPublicPage() {
                   </span>
                   <span>•</span>
                   <span>{participants.length} peserta</span>
+                  {tournament.startDate || tournament.endDate ? (
+                    <>
+                      <span>•</span>
+                      <span className="font-mono text-slate-300">
+                        {formatTournamentDateRange(tournament.startDate, tournament.endDate)}
+                      </span>
+                    </>
+                  ) : null}
                 </div>
               </div>
 

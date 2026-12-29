@@ -2,17 +2,23 @@ import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import type { ScoreInputSubmitPayload } from '@/components/score-input/types'
+import { useAuth } from '@/hooks/use-auth'
 import { useTournamentRealtime } from '@/hooks/use-tournament-realtime'
 import {
   addParticipants,
+  checkIsTournamentEditor,
   fetchTournamentDetailsById,
+  fetchTournamentEditors,
+  regenerateEditInviteToken,
   removeParticipant,
+  removeTournamentEditor,
   resetTournamentBracket,
   saveMatchResult,
   startTournamentBracket,
   updateParticipantLogo,
   updateParticipantSeeds,
   updateTournamentSettings,
+  updateTournamentVisibility,
 } from '@/lib/api/tournaments'
 import type {
   BestOfValue,
@@ -22,7 +28,9 @@ import type {
   RoundBestOfConfig,
   ScoreFormat,
   TournamentDetails,
+  TournamentEditor,
   TournamentFormat,
+  TournamentVisibility,
 } from '@/types'
 import {
   advanceMatch,
@@ -36,25 +44,48 @@ import type { UseTournamentDetailReturn } from './types'
 const EMPTY_PARTICIPANTS: Participant[] = []
 const EMPTY_MATCHES: Match[] = []
 const EMPTY_MATCH_GAMES: MatchGame[] = []
+const EMPTY_EDITORS: TournamentEditor[] = []
 
 export function useTournamentDetail(): UseTournamentDetailReturn {
   const { id } = useParams<{ id: string }>()
+  const { user, isLoading: isAuthLoading } = useAuth()
   const queryClient = useQueryClient()
   const bracketRef = useRef<HTMLDivElement | null>(null)
 
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null)
   const [editingLogoParticipant, setEditingLogoParticipant] = useState<Participant | null>(null)
   const [copiedShareLink, setCopiedShareLink] = useState(false)
+  const [copiedEditLink, setCopiedEditLink] = useState(false)
+  const [isShareAccessOpen, setIsShareAccessOpen] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [draftSeeds, setDraftSeeds] = useState<Record<string, number>>({})
 
   const queryKey = useMemo(() => ['tournament', 'detail', id] as const, [id])
+  const editorsQueryKey = useMemo(() => ['tournament', 'editors', id] as const, [id])
 
   const query = useQuery({
     queryKey,
     queryFn: () => fetchTournamentDetailsById(id!),
     enabled: Boolean(id),
   })
+
+  const loadedTournament = query.data?.tournament ?? null
+  const isOwner = Boolean(user && loadedTournament && loadedTournament.ownerId === user.id)
+
+  const isEditorQuery = useQuery({
+    queryKey: ['tournament', 'is-editor', id, user?.id],
+    queryFn: () => checkIsTournamentEditor(id!, user!.id),
+    enabled: Boolean(id && user?.id && loadedTournament && !isOwner),
+  })
+
+  const editorsQuery = useQuery({
+    queryKey: editorsQueryKey,
+    queryFn: () => fetchTournamentEditors(id!),
+    enabled: Boolean(id && isOwner),
+  })
+
+  const isEditor = Boolean(isEditorQuery.data)
+  const canEdit = isOwner || isEditor
 
   useTournamentRealtime(query.data?.tournament.id, [queryKey])
 
@@ -69,6 +100,8 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
       bestOf: BestOfValue | null
       roundBestOf: RoundBestOfConfig
       hasThirdPlaceMatch: boolean
+      startDate?: string | null
+      endDate?: string | null
       metadata?: Record<string, unknown>
     }) =>
       updateTournamentSettings({
@@ -176,6 +209,7 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
         scoreB: payload.scoreB,
         winnerId: payload.winnerId,
         bestOf: payload.bestOf,
+        scheduledAt: payload.scheduledAt,
         metadata: payload.metadata,
       })
       await saveMatchResult({
@@ -188,6 +222,30 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     onSuccess: async () => {
       setSelectedMatch(null)
       await invalidateDetail()
+    },
+  })
+
+  const updateVisibilityMutation = useMutation({
+    mutationFn: (visibility: TournamentVisibility) =>
+      updateTournamentVisibility(id!, visibility),
+    onSuccess: async () => {
+      await Promise.all([
+        invalidateDetail(),
+        queryClient.invalidateQueries({ queryKey: ['tournaments', 'public'] }),
+        queryClient.invalidateQueries({ queryKey: ['tournaments', 'mine'] }),
+      ])
+    },
+  })
+
+  const regenerateTokenMutation = useMutation({
+    mutationFn: () => regenerateEditInviteToken(id!),
+    onSuccess: invalidateDetail,
+  })
+
+  const removeEditorMutation = useMutation({
+    mutationFn: (userId: string) => removeTournamentEditor(id!, userId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: editorsQueryKey })
     },
   })
 
@@ -255,6 +313,8 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     bestOf: BestOfValue | null
     roundBestOf: RoundBestOfConfig
     hasThirdPlaceMatch: boolean
+    startDate?: string | null
+    endDate?: string | null
     metadata?: Record<string, unknown>
   }) {
     await runAction(() => updateSettingsMutation.mutateAsync(input))
@@ -318,12 +378,47 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     window.setTimeout(() => setCopiedShareLink(false), 2000)
   }
 
+  async function handleUpdateVisibility(visibility: TournamentVisibility) {
+    if (!isOwner) return
+    await runAction(() => updateVisibilityMutation.mutateAsync(visibility))
+  }
+
+  async function handleCopyEditLink() {
+    if (!tournament?.editInviteToken) return
+    const url = `${window.location.origin}/invite/${tournament.editInviteToken}`
+    await navigator.clipboard.writeText(url)
+    setCopiedEditLink(true)
+    window.setTimeout(() => setCopiedEditLink(false), 2000)
+  }
+
+  async function handleRegenerateEditLink() {
+    if (!isOwner) return
+    const confirmed = window.confirm(
+      'Buat ulang link akses edit? Link undangan lama tidak akan berlaku lagi (editor yang sudah bergabung tetap memiliki akses sampai dicabut).',
+    )
+    if (!confirmed) return
+    await runAction(() => regenerateTokenMutation.mutateAsync())
+  }
+
+  async function handleRemoveEditor(userId: string) {
+    if (!isOwner) return
+    const confirmed = window.confirm('Cabut akses edit dari akun ini?')
+    if (!confirmed) return
+    await runAction(() => removeEditorMutation.mutateAsync(userId))
+  }
+
   const isBusy =
     updateSettingsMutation.isPending ||
     addParticipantsMutation.isPending ||
     startMutation.isPending ||
     resetMutation.isPending ||
-    saveScoreMutation.isPending
+    saveScoreMutation.isPending ||
+    updateVisibilityMutation.isPending ||
+    regenerateTokenMutation.isPending ||
+    removeEditorMutation.isPending
+
+  const isCheckingAccess =
+    isAuthLoading || (Boolean(user && loadedTournament && !isOwner) && isEditorQuery.isLoading)
 
   return {
     tournament,
@@ -332,11 +427,17 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     previewMatches,
     matchGames,
     standings,
-    isLoading: query.isLoading,
+    editors: editorsQuery.data ?? EMPTY_EDITORS,
+    isOwner,
+    isEditor,
+    canEdit,
+    isLoading: query.isLoading || isCheckingAccess,
     isBusy,
     errorMessage: query.error instanceof Error ? query.error.message : null,
     actionError,
     copiedShareLink,
+    copiedEditLink,
+    isShareAccessOpen,
     selectedMatch,
     selectedParticipantA,
     selectedParticipantB,
@@ -345,6 +446,7 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     bracketRef,
     setSelectedMatch,
     setEditingLogoParticipant,
+    setIsShareAccessOpen,
     handleUpdateSettings,
     handleAddParticipants,
     handleRemoveParticipant,
@@ -355,5 +457,9 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     handleResetBracket,
     handleSaveScore,
     handleCopyShareLink,
+    handleUpdateVisibility,
+    handleCopyEditLink,
+    handleRegenerateEditLink,
+    handleRemoveEditor,
   }
 }

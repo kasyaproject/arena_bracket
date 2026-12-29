@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { useAuth } from '@/hooks/use-auth'
 import { fetchGames } from '@/lib/api/games'
-import { deleteTournament, fetchMyTournaments } from '@/lib/api/tournaments'
+import { deleteTournament, fetchPublicTournaments } from '@/lib/api/tournaments'
 import { getBilliardTournamentMetadata, getGameProfile } from '@/lib/game-profiles'
 import type { Game, Tournament, TournamentFormat, TournamentTier } from '@/types'
 import { getTournamentTier } from '@/utils/tier'
@@ -36,9 +36,8 @@ export function useTournamentList(): UseTournamentListReturn {
   })
 
   const tournamentsQuery = useQuery({
-    queryKey: ['tournaments', 'mine', user?.id],
-    queryFn: () => fetchMyTournaments(user!.id),
-    enabled: Boolean(user?.id),
+    queryKey: ['tournaments', 'public'],
+    queryFn: fetchPublicTournaments,
   })
 
   const games = gamesQuery.data ?? EMPTY_GAMES
@@ -94,7 +93,10 @@ export function useTournamentList(): UseTournamentListReturn {
   const deleteMutation = useMutation({
     mutationFn: deleteTournament,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['tournaments', 'mine'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['tournaments', 'public'] }),
+        queryClient.invalidateQueries({ queryKey: ['tournaments', 'mine'] }),
+      ])
     },
   })
 
@@ -125,6 +127,7 @@ export function useTournamentList(): UseTournamentListReturn {
   const error = gamesQuery.error ?? tournamentsQuery.error
 
   return {
+    currentUserId: user?.id ?? null,
     game,
     tournaments: filteredTournaments,
     groupedTournaments,

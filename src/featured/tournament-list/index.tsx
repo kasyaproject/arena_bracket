@@ -11,6 +11,7 @@ import {
 } from '@/lib/game-profiles'
 import type { Tournament, TournamentFormat, TournamentTier } from '@/types'
 import { cn } from '@/utils/cn'
+import { formatTournamentDateRange } from '@/utils/format-date'
 import { TOURNAMENT_TIERS, getTierBadgeClass, getTournamentTier } from '@/utils/tier'
 import { useTournamentList } from './hooks'
 import type { TournamentSectionKey } from './types'
@@ -41,16 +42,6 @@ const SECTION_META: Array<{
   },
 ]
 
-function formatCreatedDate(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return '-'
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date)
-}
-
 function formatScoreRule(tournament: Tournament): string {
   if (getGameProfile(tournament.game).key === 'billiard') {
     const meta = getBilliardTournamentMetadata(tournament.metadata)
@@ -64,6 +55,7 @@ function formatScoreRule(tournament: Tournament): string {
 export function TournamentListPage() {
   const { openCreateModal } = useOutletContext<AppLayoutOutletContext>()
   const {
+    currentUserId,
     game,
     groupedTournaments,
     expandedSections,
@@ -241,10 +233,10 @@ export function TournamentListPage() {
                           return (
                             <div
                               key={tournament.id}
-                              className="flex flex-col gap-2 px-3 py-2.5 transition-colors hover:bg-slate-800/40 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4"
+                              className="flex items-end justify-between gap-2.5 px-3 py-2.5 transition-colors hover:bg-slate-800/40 sm:items-center sm:gap-3 sm:px-4"
                             >
-                              <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
-                                <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-slate-700/80 bg-slate-900 p-0.5 pr-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:gap-1.5 sm:pr-2">
+                              <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+                                <span className="inline-flex shrink-0 items-center rounded-sm border border-slate-700/80 bg-slate-900 p-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:gap-1.5 sm:pr-2">
                                   <span
                                     className={cn(
                                       'flex h-5 w-5 items-center justify-center rounded-xs font-mono text-[11px] font-bold',
@@ -281,19 +273,25 @@ export function TournamentListPage() {
                                 </div>
                               </div>
 
-                              <div className="flex shrink-0 items-center justify-between gap-2 pl-7 sm:justify-end sm:pl-0">
-                                <span className="rounded-sm bg-slate-800/90 px-2 py-0.5 font-mono text-[11px] text-slate-300">
-                                  {formatCreatedDate(tournament.createdAt)}
+                              <div className="flex shrink-0 flex-col items-end justify-end gap-1 sm:flex-row sm:items-center sm:gap-2">
+                                {currentUserId && tournament.ownerId === currentUserId ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    isLoading={deletingId === tournament.id}
+                                    onClick={() => handleDelete(tournament)}
+                                    className="h-6 px-1.5 text-[11px] text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 sm:order-2 sm:h-8 sm:px-3 sm:text-xs"
+                                  >
+                                    Hapus
+                                  </Button>
+                                ) : null}
+                                <span className="font-mono text-[9px] text-slate-400 sm:order-1 sm:rounded-xs sm:bg-slate-800/80 sm:px-2 sm:py-0.5 sm:text-[11px] sm:text-slate-300">
+                                  {formatTournamentDateRange(
+                                    tournament.startDate,
+                                    tournament.endDate,
+                                    tournament.createdAt,
+                                  )}
                                 </span>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  isLoading={deletingId === tournament.id}
-                                  onClick={() => handleDelete(tournament)}
-                                  className="text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
-                                >
-                                  Hapus
-                                </Button>
                               </div>
                             </div>
                           )

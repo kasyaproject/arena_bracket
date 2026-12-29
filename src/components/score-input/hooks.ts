@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { BestOfValue, Match, MatchGame, ScoreFormat } from '@/types'
 import { resolveBestOfMatch, resolveScoreMatch } from '@/utils/bracket'
+import { normalizeScheduleIso } from '@/utils/format-date'
 import type { GameWinnerDraft, ScoreInputSubmitPayload } from './types'
 
 function parseScore(raw: string): number | null {
@@ -37,6 +38,7 @@ export function useScoreInput(params: {
   const initialBestOf: BestOfValue = match.bestOf ?? bestOf ?? 3
 
   const [matchBestOf, setMatchBestOf] = useState<BestOfValue>(initialBestOf)
+  const [scheduledAtInput, setScheduledAtInput] = useState(match.scheduledAt ?? '')
   const [scoreA, setScoreA] = useState(() =>
     match.scoreA !== null ? String(match.scoreA) : '',
   )
@@ -94,9 +96,20 @@ export function useScoreInput(params: {
     setErrorMessage(null)
 
     try {
+      const scheduledAt = normalizeScheduleIso(scheduledAtInput)
+
       if (scoreFormat === 'score') {
         const parsedA = parseScore(scoreA)
         const parsedB = parseScore(scoreB)
+        if (parsedA === null && parsedB === null) {
+          await onSubmit({
+            scoreA: null,
+            scoreB: null,
+            winnerId: null,
+            scheduledAt,
+          })
+          return
+        }
         const resolved = resolveScoreMatch({
           participantAId: match.participantAId,
           participantBId: match.participantBId,
@@ -107,6 +120,7 @@ export function useScoreInput(params: {
           scoreA: resolved.scoreA,
           scoreB: resolved.scoreB,
           winnerId: resolved.winnerId,
+          scheduledAt,
         })
       } else {
         const resolved = resolveBestOfMatch({
@@ -125,6 +139,7 @@ export function useScoreInput(params: {
           scoreB: resolved.winsB,
           winnerId: resolved.winnerId,
           bestOf: matchBestOf,
+          scheduledAt,
           games: resolved.games,
         })
       }
@@ -135,6 +150,8 @@ export function useScoreInput(params: {
 
   return {
     matchBestOf,
+    scheduledAtInput,
+    setScheduledAtInput,
     scoreA,
     setScoreA,
     scoreB,

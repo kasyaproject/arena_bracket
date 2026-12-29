@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/hooks/use-auth'
 import { fetchGames } from '@/lib/api/games'
 import { getGameProfile } from '@/lib/game-profiles'
@@ -11,6 +11,7 @@ const EMPTY_GAMES: Game[] = []
 export function useAppLayout() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const { gameId } = useParams<{ gameId?: string }>()
   const headerRef = useRef<HTMLElement | null>(null)
   const avatarMenuRef = useRef<HTMLDivElement | null>(null)
@@ -95,6 +96,10 @@ export function useAppLayout() {
   const userInitial = userDisplayName.slice(0, 1).toUpperCase()
 
   function openCreateModal(targetGameId?: string) {
+    if (!user) {
+      navigate('/login')
+      return
+    }
     setCreateDefaultGameId(targetGameId ?? gameId)
     setIsCreateModalOpen(true)
   }
@@ -117,7 +122,7 @@ export function useAppLayout() {
     try {
       await signOut()
       setIsAvatarMenuOpen(false)
-      navigate('/login', { replace: true })
+      navigate('/', { replace: true })
     } finally {
       setIsSigningOut(false)
     }
@@ -125,6 +130,7 @@ export function useAppLayout() {
 
   return {
     user,
+    isMyTournamentsActive: location.pathname === '/my-tournaments',
     userDisplayName,
     userAvatarUrl,
     userInitial,

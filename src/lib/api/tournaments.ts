@@ -6,7 +6,9 @@ import type {
   ScoreFormat,
   Tournament,
   TournamentDetails,
+  TournamentEditor,
   TournamentFormat,
+  TournamentVisibility,
 } from '@/types'
 import { supabase } from '@/lib/supabase'
 import {
@@ -14,9 +16,16 @@ import {
   mapMatchRow,
   mapMatchToRow,
   mapParticipantRow,
+  mapTournamentEditorRow,
   mapTournamentRow,
 } from './mappers'
-import type { MatchGameRow, MatchRow, ParticipantRow, TournamentRow } from './mappers'
+import type {
+  MatchGameRow,
+  MatchRow,
+  ParticipantRow,
+  TournamentEditorRow,
+  TournamentRow,
+} from './mappers'
 import { generateBracket, isTournamentComplete } from '@/utils/bracket'
 import { generateSlug } from '@/utils/slug'
 
@@ -30,7 +39,21 @@ export interface CreateTournamentInput {
   bestOf: BestOfValue | null
   roundBestOf: RoundBestOfConfig
   hasThirdPlaceMatch: boolean
+  visibility?: TournamentVisibility
+  startDate?: string | null
+  endDate?: string | null
   metadata?: Record<string, unknown>
+}
+
+export async function fetchPublicTournaments(): Promise<Tournament[]> {
+  const { data, error } = await supabase
+    .from('tournaments')
+    .select('*')
+    .eq('visibility', 'public')
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return (data as TournamentRow[]).map(mapTournamentRow)
 }
 
 export async function fetchMyTournaments(ownerId: string): Promise<Tournament[]> {
@@ -42,6 +65,96 @@ export async function fetchMyTournaments(ownerId: string): Promise<Tournament[]>
 
   if (error) throw error
   return (data as TournamentRow[]).map(mapTournamentRow)
+}
+
+export async function fetchEditableTournaments(userId: string): Promise<Tournament[]> {
+  const { data: editorRows, error: editorError } = await supabase
+    .from('tournament_editors')
+    .select('tournament_id')
+    .eq('user_id', userId)
+
+  if (editorError) throw editorError
+
+  const ids = (editorRows as Array<{ tournament_id: string }>).map((r) => r.tournament_id)
+  if (ids.length === 0) return []
+
+  const { data, error } = await supabase
+    .from('tournaments')
+    .select('*')
+    .in('id', ids)
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return (data as TournamentRow[]).map(mapTournamentRow)
+}
+
+export async function fetchTournamentEditors(tournamentId: string): Promise<TournamentEditor[]> {
+  const { data, error } = await supabase
+    .from('tournament_editors')
+    .select('*')
+    .eq('tournament_id', tournamentId)
+    .order('created_at', { ascending: true })
+
+  if (error) throw error
+  return (data as TournamentEditorRow[]).map(mapTournamentEditorRow)
+}
+
+export async function checkIsTournamentEditor(
+  tournamentId: string,
+  userId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('tournament_editors')
+    .select('user_id')
+    .eq('tournament_id', tournamentId)
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (error) throw error
+  return Boolean(data)
+}
+
+export async function joinTournamentAsEditor(token: string): Promise<string> {
+  const { data, error } = await supabase.rpc('join_tournament_as_editor', {
+    p_token: token,
+  })
+  if (error) throw error
+  return data as string
+}
+
+export async function regenerateEditInviteToken(tournamentId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('regenerate_edit_invite_token', {
+    p_tournament_id: tournamentId,
+  })
+  if (error) throw error
+  return data as string
+}
+
+export async function removeTournamentEditor(
+  tournamentId: string,
+  userId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('tournament_editors')
+    .delete()
+    .eq('tournament_id', tournamentId)
+    .eq('user_id', userId)
+  if (error) throw error
+}
+
+export async function updateTournamentVisibility(
+  id: string,
+  visibility: TournamentVisibility,
+): Promise<Tournament> {
+  const { data, error } = await supabase
+    .from('tournaments')
+    .update({ visibility })
+    .eq('id', id)
+    .select('*')
+    .single()
+
+  if (error) throw error
+  return mapTournamentRow(data as TournamentRow)
 }
 
 export async function fetchTournamentDetailsById(id: string): Promise<TournamentDetails> {
@@ -112,11 +225,14 @@ export async function createTournament(input: CreateTournamentInput): Promise<To
       game_id: input.gameId,
       slug,
       status: 'draft',
+      visibility: input.visibility ?? 'public',
       max_participants: input.maxParticipants,
       score_format: input.scoreFormat,
       best_of: input.scoreFormat === 'best-of' ? (input.bestOf ?? 3) : null,
       round_best_of: input.scoreFormat === 'best-of' ? input.roundBestOf : {},
       has_third_place_match: input.hasThirdPlaceMatch,
+      start_date: input.startDate || null,
+      end_date: input.endDate || null,
       metadata: input.metadata ?? {},
     })
     .select('*')
@@ -138,6 +254,9 @@ export interface UpdateTournamentSettingsInput {
   bestOf: BestOfValue | null
   roundBestOf: RoundBestOfConfig
   hasThirdPlaceMatch: boolean
+  visibility?: TournamentVisibility
+  startDate?: string | null
+  endDate?: string | null
   metadata?: Record<string, unknown>
 }
 
@@ -151,6 +270,15 @@ export async function updateTournamentSettings(
     round_best_of: input.scoreFormat === 'best-of' ? input.roundBestOf : {},
     has_third_place_match:
       input.format === 'single-elimination' ? input.hasThirdPlaceMatch : false,
+  }
+  if (input.visibility !== undefined) {
+    updatePayload.visibility = input.visibility
+  }
+  if (input.startDate !== undefined) {
+    updatePayload.start_date = input.startDate || null
+  }
+  if (input.endDate !== undefined) {
+    updatePayload.end_date = input.endDate || null
   }
   if (input.metadata !== undefined) {
     updatePayload.metadata = input.metadata

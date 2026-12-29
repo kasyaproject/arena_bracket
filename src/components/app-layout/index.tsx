@@ -1,4 +1,5 @@
 import { Link, Outlet } from 'react-router'
+import { Button } from '@/components/button'
 import { CreateTournamentModal } from '@/components/create-tournament-modal'
 import { GameIcon } from '@/components/game-icon'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -10,6 +11,7 @@ import type { AppLayoutOutletContext } from './types'
 export function AppLayout() {
   const {
     user,
+    isMyTournamentsActive,
     userDisplayName,
     userAvatarUrl,
     userInitial,
@@ -70,6 +72,21 @@ export function AppLayout() {
           </Link>
 
           <nav className="flex shrink-0 items-center gap-2.5 sm:gap-5">
+            {user ? (
+              <Link
+                to="/my-tournaments"
+                className={cn(
+                  'text-xs font-semibold uppercase tracking-wider transition-colors',
+                  isMyTournamentsActive
+                    ? 'text-indigo-400'
+                    : 'text-slate-300 hover:text-white',
+                )}
+              >
+                <span className="sm:hidden">Saya</span>
+                <span className="hidden sm:inline">Turnamen Saya</span>
+              </Link>
+            ) : null}
+
             {/* Navbar-style Game hover trigger */}
             <div onMouseEnter={openGameMenu} className="flex h-14 items-center">
               <button
@@ -84,7 +101,7 @@ export function AppLayout() {
                     : 'text-slate-300 hover:text-white',
                 )}
               >
-                <span>{activeGame ? activeGame.name : 'Game'}</span>
+                <span>Game</span>
                 <svg
                   className={cn(
                     'h-4 w-4 text-slate-400 transition-transform',
@@ -106,7 +123,7 @@ export function AppLayout() {
             {/* Light / Dark mode switch */}
             <ThemeToggle />
 
-            {/* Avatar dropdown */}
+            {/* Avatar dropdown or Sign in button */}
             {user ? (
               <div ref={avatarMenuRef} className="relative">
                 <button
@@ -161,7 +178,11 @@ export function AppLayout() {
                   </div>
                 ) : null}
               </div>
-            ) : null}
+            ) : (
+              <Link to="/login">
+                <Button size="sm">Masuk</Button>
+              </Link>
+            )}
           </nav>
         </div>
 

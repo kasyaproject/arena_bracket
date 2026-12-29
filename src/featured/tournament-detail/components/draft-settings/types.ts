@@ -15,6 +15,8 @@ export interface DraftSettingsProps {
     bestOf: BestOfValue | null
     roundBestOf: RoundBestOfConfig
     hasThirdPlaceMatch: boolean
+    startDate?: string | null
+    endDate?: string | null
     metadata?: Record<string, unknown>
   }) => Promise<void>
 }

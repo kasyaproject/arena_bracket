@@ -1,3 +1,4 @@
+import { DatePicker } from '@/components/date-picker'
 import { Select } from '@/components/select'
 import {
   BILLIARD_DISCIPLINES,
@@ -218,6 +219,42 @@ export function DraftSettings({ tournament, isBusy, onUpdateSettings }: DraftSet
             Juara 3 otomatis dari Lower Final
           </div>
         )}
+      </div>
+
+      <div className="grid gap-4 border-t border-slate-800/80 pt-4 sm:grid-cols-2">
+        <DatePicker
+          label="Tanggal Mulai"
+          disabled={isBusy}
+          value={tournament.startDate ?? ''}
+          onChange={(nextDate) =>
+            void onUpdateSettings({
+              format: tournament.format,
+              scoreFormat: tournament.scoreFormat,
+              bestOf: tournament.bestOf,
+              roundBestOf: tournament.roundBestOf,
+              hasThirdPlaceMatch: tournament.hasThirdPlaceMatch,
+              startDate: nextDate || null,
+              endDate: tournament.endDate,
+            })
+          }
+        />
+        <DatePicker
+          label="Tanggal Berakhir"
+          disabled={isBusy}
+          minDate={tournament.startDate ?? undefined}
+          value={tournament.endDate ?? ''}
+          onChange={(nextDate) =>
+            void onUpdateSettings({
+              format: tournament.format,
+              scoreFormat: tournament.scoreFormat,
+              bestOf: tournament.bestOf,
+              roundBestOf: tournament.roundBestOf,
+              hasThirdPlaceMatch: tournament.hasThirdPlaceMatch,
+              startDate: tournament.startDate,
+              endDate: nextDate || null,
+            })
+          }
+        />
       </div>
 
       {!isBilliard && tournament.scoreFormat === 'best-of' ? (

@@ -8,8 +8,10 @@ import type {
   RoundBestOfConfig,
   ScoreFormat,
   Tournament,
+  TournamentEditor,
   TournamentFormat,
   TournamentStandings,
+  TournamentVisibility,
 } from '@/types'
 
 export interface UseTournamentDetailReturn {
@@ -19,11 +21,17 @@ export interface UseTournamentDetailReturn {
   previewMatches: Match[]
   matchGames: MatchGame[]
   standings: TournamentStandings
+  editors: TournamentEditor[]
+  isOwner: boolean
+  isEditor: boolean
+  canEdit: boolean
   isLoading: boolean
   isBusy: boolean
   errorMessage: string | null
   actionError: string | null
   copiedShareLink: boolean
+  copiedEditLink: boolean
+  isShareAccessOpen: boolean
   selectedMatch: Match | null
   selectedParticipantA: Participant | null
   selectedParticipantB: Participant | null
@@ -32,12 +40,15 @@ export interface UseTournamentDetailReturn {
   bracketRef: RefObject<HTMLDivElement | null>
   setSelectedMatch: (match: Match | null) => void
   setEditingLogoParticipant: (participant: Participant | null) => void
+  setIsShareAccessOpen: (open: boolean) => void
   handleUpdateSettings: (input: {
     format: TournamentFormat
     scoreFormat: ScoreFormat
     bestOf: BestOfValue | null
     roundBestOf: RoundBestOfConfig
     hasThirdPlaceMatch: boolean
+    startDate?: string | null
+    endDate?: string | null
     metadata?: Record<string, unknown>
   }) => Promise<void>
   handleAddParticipants: (names: string[]) => Promise<void>
@@ -49,4 +60,8 @@ export interface UseTournamentDetailReturn {
   handleResetBracket: () => Promise<void>
   handleSaveScore: (payload: ScoreInputSubmitPayload) => Promise<void>
   handleCopyShareLink: () => Promise<void>
+  handleUpdateVisibility: (visibility: TournamentVisibility) => Promise<void>
+  handleCopyEditLink: () => Promise<void>
+  handleRegenerateEditLink: () => Promise<void>
+  handleRemoveEditor: (userId: string) => Promise<void>
 }

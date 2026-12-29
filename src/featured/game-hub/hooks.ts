@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useAuth } from '@/hooks/use-auth'
 import { fetchGames } from '@/lib/api/games'
-import { fetchMyTournaments } from '@/lib/api/tournaments'
+import { fetchPublicTournaments } from '@/lib/api/tournaments'
 import { isGameAvailable } from '@/lib/game-profiles'
 import type { Game, Tournament } from '@/types'
 import type { GameWithCount, UseGameHubReturn } from './types'
@@ -11,7 +10,6 @@ const EMPTY_GAMES: Game[] = []
 const EMPTY_TOURNAMENTS: Tournament[] = []
 
 export function useGameHub(): UseGameHubReturn {
-  const { user } = useAuth()
   const [selectedCategory, setSelectedCategory] = useState('Semua')
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -21,9 +19,8 @@ export function useGameHub(): UseGameHubReturn {
   })
 
   const tournamentsQuery = useQuery({
-    queryKey: ['tournaments', 'mine', user?.id],
-    queryFn: () => fetchMyTournaments(user!.id),
-    enabled: Boolean(user?.id),
+    queryKey: ['tournaments', 'public'],
+    queryFn: fetchPublicTournaments,
   })
 
   const games = gamesQuery.data ?? EMPTY_GAMES
