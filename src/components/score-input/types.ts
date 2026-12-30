@@ -25,6 +25,7 @@ export interface ScoreInputProps {
   tournamentMetadata?: Record<string, unknown>
   scoreFormat: ScoreFormat
   bestOf: BestOfValue | null
+  scheduleOnly?: boolean
   isSaving: boolean
   onClose: () => void
   onSubmit: (payload: ScoreInputSubmitPayload) => Promise<void>

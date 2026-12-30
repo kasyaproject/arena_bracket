@@ -6,6 +6,7 @@ import { Input } from '@/components/input'
 import { Modal } from '@/components/modal'
 import { Select } from '@/components/select'
 import {
+  BILLIARD_RACE_TO_OPTIONS,
   getBilliardMatchMetadata,
   getBilliardTournamentMetadata,
   getGameProfile,
@@ -41,6 +42,7 @@ function MatchScheduleOnlyForm({
 
   const [scheduledAtInput, setScheduledAtInput] = useState(match.scheduledAt ?? '')
   const [tableNumber, setTableNumber] = useState(() => billiardMeta.tableNumber)
+  const [raceTo, setRaceTo] = useState<number>(() => billiardMeta.raceTo)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -53,6 +55,7 @@ function MatchScheduleOnlyForm({
         ? {
             ...match.metadata,
             ...billiardMeta,
+            raceTo,
             tableNumber: tableNumber.trim(),
           }
         : match.metadata,
@@ -84,16 +87,29 @@ function MatchScheduleOnlyForm({
       />
 
       {isBilliard ? (
-        <Input
-          label="Nomor Meja (Opsional)"
-          placeholder="Meja 1 / TV Table"
-          value={tableNumber}
-          onChange={(event) => setTableNumber(event.target.value)}
-        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input
+            label="Nomor Meja (Opsional)"
+            placeholder="Meja 1 / TV Table"
+            value={tableNumber}
+            onChange={(event) => setTableNumber(event.target.value)}
+          />
+          <Select
+            label="Race to (Rack)"
+            value={String(raceTo)}
+            onChange={(event) => setRaceTo(Number(event.target.value))}
+            options={BILLIARD_RACE_TO_OPTIONS.map((value) => ({
+              value: String(value),
+              label: `Race to ${value}`,
+            }))}
+          />
+        </div>
       ) : null}
 
       <p className="text-xs text-slate-400">
-        Skor baru bisa diinput setelah kedua peserta di pertandingan ini sudah terisi.
+        {isBilliard
+          ? 'Pengaturan Race to, nomor meja, dan jadwal akan langsung diterapkan ke pertandingan ini.'
+          : 'Skor baru bisa diinput setelah kedua peserta di pertandingan ini sudah terisi.'}
       </p>
 
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
@@ -106,7 +122,7 @@ function MatchScheduleOnlyForm({
           Batal
         </Button>
         <Button type="submit" isLoading={isSaving} className="w-full sm:w-auto">
-          Simpan Jadwal
+          {isBilliard ? 'Simpan Pengaturan' : 'Simpan Jadwal'}
         </Button>
       </div>
     </form>
@@ -303,6 +319,7 @@ export function ScoreInput({
   tournamentMetadata,
   scoreFormat,
   bestOf,
+  scheduleOnly = false,
   isSaving,
   onClose,
   onSubmit,
@@ -312,21 +329,26 @@ export function ScoreInput({
   const gameProfile = getGameProfile(gameName)
   const isBilliard = gameProfile.key === 'billiard'
   const hasBothPlayers = Boolean(participantA && participantB)
+  const isScheduleMode = scheduleOnly || !hasBothPlayers
 
   return (
     <Modal
       isOpen={isOpen}
-      size={hasBothPlayers && isBilliard ? 'xl' : 'md'}
+      size={!isScheduleMode && isBilliard ? 'xl' : 'md'}
       title={
-        !hasBothPlayers
-          ? 'Atur Jadwal Pertandingan'
+        isScheduleMode
+          ? isBilliard
+            ? 'Atur Jadwal & Race'
+            : 'Atur Jadwal Pertandingan'
           : isBilliard
             ? 'Skor Rack Billiard'
             : 'Input Skor Pertandingan'
       }
       description={
-        !hasBothPlayers
-          ? 'Tentukan tanggal & jam (serta meja) pertandingan sebelum peserta ditentukan.'
+        isScheduleMode
+          ? isBilliard
+            ? 'Atur target Race to (rack), nomor meja, dan jadwal pertandingan.'
+            : 'Tentukan tanggal & jam pertandingan sebelum turnamen dimulai atau peserta ditentukan.'
           : isBilliard
             ? 'Pilih rack, drag & drop bola masuk, lalu tentukan pemenang rack — skor otomatis terhitung.'
             : scoreFormat === 'best-of'
@@ -335,7 +357,7 @@ export function ScoreInput({
       }
       onClose={onClose}
     >
-      {!hasBothPlayers ? (
+      {isScheduleMode ? (
         <MatchScheduleOnlyForm
           key={match.id}
           match={match}

@@ -69,15 +69,14 @@ export function useBilliardScoreForm(params: {
   const { match, tournamentDefaults, onSubmit } = params
   const initialMeta = getBilliardMatchMetadata(match.metadata, tournamentDefaults)
   const discipline = tournamentDefaults.discipline
-  const raceTo = tournamentDefaults.defaultRaceTo
 
+  const [raceTo, setRaceTo] = useState<number>(() => initialMeta.raceTo)
   const [tableNumber, setTableNumber] = useState<string>(initialMeta.tableNumber)
   const [scheduledAtInput, setScheduledAtInput] = useState<string>(match.scheduledAt ?? '')
   const [racks, setRacks] = useState<BilliardRackLog[]>(() =>
-    buildRackList(raceTo, initialMeta.racks, match.scoreA ?? 0, match.scoreB ?? 0),
+    buildRackList(initialMeta.raceTo, initialMeta.racks, match.scoreA ?? 0, match.scoreB ?? 0),
   )
   const [selectedRackNumber, setSelectedRackNumber] = useState<number | null>(null)
-  const [tapTargetSide, setTapTargetSide] = useState<'A' | 'B'>('A')
   const [draggingBall, setDraggingBall] = useState<DraggingBallState | null>(null)
   const [dragOverZone, setDragOverZone] = useState<BallDropZone | null>(null)
   const [touchGhost, setTouchGhost] = useState<TouchBallGhost | null>(null)
@@ -192,6 +191,13 @@ export function useBilliardScoreForm(params: {
       ),
     [racks],
   )
+
+  function handleChangeRaceTo(nextRaceTo: number) {
+    setRaceTo(nextRaceTo)
+    setRacks((prev) => buildRackList(nextRaceTo, prev, 0, 0))
+    const maxRacks = Math.max(1, nextRaceTo * 2 - 1)
+    setSelectedRackNumber((prev) => (prev !== null && prev > maxRacks ? null : prev))
+  }
 
   function handleSelectRack(rackNumber: number) {
     if (!unlockedRackNumbers.has(rackNumber)) return
@@ -473,24 +479,6 @@ export function useBilliardScoreForm(params: {
     }
   }, [applyBallDrop])
 
-  function handleTapTableBall(ballKey: string) {
-    if (suppressNextClickRef.current || !activeRack) return
-    captureBallPositions(ballKey)
-    if (discipline === 'Snooker') {
-      setRacks((prev) =>
-        prev.map((rack) => {
-          if (rack.rackNumber !== activeRack.rackNumber) return rack
-          if (tapTargetSide === 'A') {
-            return { ...rack, pottedByA: [...rack.pottedByA, ballKey] }
-          }
-          return { ...rack, pottedByB: [...rack.pottedByB, ballKey] }
-        }),
-      )
-      return
-    }
-    movePoolBallToZone(ballKey, tapTargetSide)
-  }
-
   function handleTapPlayerBall(side: 'A' | 'B', ballKey: string, index: number) {
     if (suppressNextClickRef.current) return
     captureBallPositions(ballKey)
@@ -547,6 +535,7 @@ export function useBilliardScoreForm(params: {
 
   return {
     raceTo,
+    handleChangeRaceTo,
     discipline,
     tableNumber,
     setTableNumber,
@@ -559,8 +548,6 @@ export function useBilliardScoreForm(params: {
     recordedRacks,
     activeRack,
     selectedRackNumber,
-    tapTargetSide,
-    setTapTargetSide,
     unlockedRackNumbers,
     draggingBall,
     setDraggingBall,
@@ -570,7 +557,6 @@ export function useBilliardScoreForm(params: {
     registerBallNode,
     errorMessage,
     handleSelectRack,
-    handleTapTableBall,
     handleTapPlayerBall,
     handleBallPointerDown,
     handleDropOnZone,

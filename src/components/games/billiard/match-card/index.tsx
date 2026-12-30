@@ -96,14 +96,14 @@ export function BilliardMatchCard({
           isWinner && 'bg-emerald-500/18 text-emerald-100 font-semibold',
           !isWinner && match.winnerId && 'text-slate-400',
           !match.winnerId && 'text-slate-100',
-          isDraggable && 'touch-none cursor-grab select-none hover:bg-emerald-950/50 active:cursor-grabbing',
+          isDraggable && 'touch-none cursor-grab select-none hover:bg-sky-950/50 active:cursor-grabbing',
           isDragging && 'opacity-40',
-          isDragOver && 'bg-emerald-500/25 ring-2 ring-inset ring-emerald-400',
+          isDragOver && 'bg-sky-500/25 ring-2 ring-inset ring-sky-400',
         )}
       >
         <div className="flex min-w-0 items-center gap-1.5">
           {isDraggable ? (
-            <span className="shrink-0 text-[10px] text-emerald-500/70" aria-hidden="true">
+            <span className="shrink-0 text-[10px] text-sky-400/80" aria-hidden="true">
               ⋮⋮
             </span>
           ) : null}
@@ -167,14 +167,14 @@ export function BilliardMatchCard({
       className={cn(
         'w-52 overflow-hidden rounded-md border bg-slate-900 transition-colors',
         isLive
-          ? 'border-emerald-400/70'
+          ? 'border-sky-400/80'
           : 'border-slate-800',
         canInteract &&
-          'cursor-pointer hover:border-emerald-400/80 focus-visible:outline-2 focus-visible:outline-emerald-400',
+          'cursor-pointer hover:border-sky-400/80 focus-visible:outline-2 focus-visible:outline-sky-400',
       )}
     >
-      <div className="flex items-center justify-between gap-1.5 border-b border-emerald-900/60 bg-emerald-950/50 px-2 py-1 text-[9px]">
-        <div className="flex min-w-0 items-center gap-1 text-emerald-300/90">
+      <div className="flex items-center justify-between gap-1.5 border-b border-sky-900/70 bg-sky-950/60 px-2 py-1 text-[9px]">
+        <div className="flex min-w-0 items-center gap-1 text-sky-300">
           <img
             src={BILLIARD_TYPE_ASSETS[meta.discipline]}
             alt={meta.discipline}
@@ -184,7 +184,7 @@ export function BilliardMatchCard({
             {meta.tableNumber ? meta.tableNumber : meta.discipline}
           </span>
           {meta.tableNumber ? (
-            <span className="text-emerald-400/60">• {meta.discipline}</span>
+            <span className="text-sky-400/70">• {meta.discipline}</span>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -194,7 +194,7 @@ export function BilliardMatchCard({
               LIVE
             </span>
           ) : null}
-          <span className="font-mono font-semibold text-emerald-200">
+          <span className="font-mono font-semibold text-sky-200">
             R{meta.raceTo}
           </span>
         </div>
@@ -217,7 +217,7 @@ export function BilliardMatchCard({
                   : `Race to ${meta.raceTo}`}
           </span>
           {canEdit ? (
-            <span className="shrink-0 text-emerald-300">
+            <span className="shrink-0 text-sky-300">
               {!hasBothPlayers
                 ? 'Atur jadwal'
                 : match.winnerId
@@ -227,7 +227,7 @@ export function BilliardMatchCard({
                     : 'Input rack'}
             </span>
           ) : canInteract ? (
-            <span className="shrink-0 text-emerald-300">Lihat bola</span>
+            <span className="shrink-0 text-sky-300">Lihat bola</span>
           ) : null}
         </div>
       ) : null}

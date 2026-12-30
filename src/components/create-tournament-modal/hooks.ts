@@ -8,6 +8,8 @@ import { createTournament } from '@/lib/api/tournaments'
 import { getGameProfile, isGameAvailable } from '@/lib/game-profiles'
 import type { Game, TournamentTier, TournamentVisibility } from '@/types'
 import { MAX_PARTICIPANTS } from '@/utils/bracket'
+import { formatPrizeAmount, parsePrizeDigits } from '@/utils/prize-pool'
+import type { PrizeCurrency } from '@/utils/prize-pool'
 import type { UseCreateTournamentModalReturn } from './types'
 
 const EMPTY_GAMES: Game[] = []
@@ -27,6 +29,8 @@ export function useCreateTournamentModal(
   const [visibility, setVisibility] = useState<TournamentVisibility>('public')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+  const [prizeCurrency, setPrizeCurrency] = useState<PrizeCurrency>('IDR')
+  const [prizePoolAmount, setPrizePoolAmount] = useState(0)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const gamesQuery = useQuery({
@@ -36,8 +40,11 @@ export function useCreateTournamentModal(
   })
 
   const allGames = gamesQuery.data ?? EMPTY_GAMES
-  const games = allGames.filter((g) => isGameAvailable(g.name))
-  const effectiveGameId = selectedGameId || defaultGameId || (games.length === 1 ? games[0].id : '')
+  const availableGames = allGames.filter((g) => isGameAvailable(g.name))
+  const lockedGames = allGames.filter((g) => !isGameAvailable(g.name))
+  const games = [...availableGames, ...lockedGames]
+  const effectiveGameId =
+    selectedGameId || defaultGameId || (availableGames.length === 1 ? availableGames[0].id : '')
 
   const createMutation = useMutation({
     mutationFn: createTournament,
@@ -61,8 +68,8 @@ export function useCreateTournamentModal(
     }
 
     const selectedGame = allGames.find((g) => g.id === effectiveGameId)
-    if (!selectedGame) {
-      setErrorMessage('Silakan pilih Game / Cabang terlebih dahulu.')
+    if (!selectedGame || !isGameAvailable(selectedGame.name)) {
+      setErrorMessage('Silakan pilih Game / Cabang yang tersedia.')
       return
     }
 
@@ -89,6 +96,13 @@ export function useCreateTournamentModal(
         endDate: endDate || null,
         metadata: {
           tier,
+          prizeCurrency,
+          ...(prizePoolAmount > 0
+            ? {
+                prizePoolAmount,
+                prizePool: formatPrizeAmount(prizePoolAmount, prizeCurrency),
+              }
+            : {}),
           ...(isBilliard ? { discipline: '9-Ball', defaultRaceTo: 5 } : {}),
         },
       })
@@ -96,6 +110,7 @@ export function useCreateTournamentModal(
       setSelectedGameId('')
       setStartDate('')
       setEndDate('')
+      setPrizePoolAmount(0)
       onClose()
       navigate(`/tournaments/${created.id}`)
     } catch (error) {
@@ -118,6 +133,10 @@ export function useCreateTournamentModal(
     setStartDate,
     endDate,
     setEndDate,
+    prizeCurrency,
+    setPrizeCurrency,
+    prizePoolAmount,
+    setPrizePoolRaw: (raw: string) => setPrizePoolAmount(parsePrizeDigits(raw)),
     isSubmitting: createMutation.isPending,
     errorMessage,
     handleSubmit,

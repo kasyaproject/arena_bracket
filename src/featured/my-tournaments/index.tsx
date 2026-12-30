@@ -1,3 +1,4 @@
+import { Trophy } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router'
 import { BILLIARD_TYPE_ASSETS } from '@/assets/billiard'
 import type { AppLayoutOutletContext } from '@/components/app-layout/types'
@@ -8,6 +9,7 @@ import { getBilliardTournamentMetadata, getGameProfile } from '@/lib/game-profil
 import type { Tournament } from '@/types'
 import { cn } from '@/utils/cn'
 import { formatTournamentDateRange } from '@/utils/format-date'
+import { getPrizePool } from '@/utils/prize-pool'
 import { getTierBadgeClass, getTournamentTier } from '@/utils/tier'
 import { useMyTournaments } from './hooks'
 
@@ -113,6 +115,7 @@ export function MyTournamentsPage() {
                 ? getBilliardTournamentMetadata(tournament.metadata).discipline
                 : null
               const tier = getTournamentTier(tournament.metadata)
+              const prizePool = getPrizePool(tournament.metadata)
               const isPrivate = tournament.visibility === 'private'
 
               return (
@@ -157,8 +160,15 @@ export function MyTournamentsPage() {
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-0.5 truncate text-xs text-slate-400">
-                        {formatRule(tournament)}
+                      <p className="mt-0.5 flex flex-wrap items-center gap-1.5 truncate text-xs text-slate-400">
+                        <span className="truncate">{formatRule(tournament)}</span>
+                        {prizePool ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-amber-300">
+                            <span>•</span>
+                            <Trophy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span>{prizePool}</span>
+                          </span>
+                        ) : null}
                       </p>
                     </div>
                   </div>

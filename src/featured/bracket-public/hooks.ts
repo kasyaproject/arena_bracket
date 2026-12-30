@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
+import { useGameTheme } from '@/hooks/use-game-theme'
 import { useTournamentRealtime } from '@/hooks/use-tournament-realtime'
 import { fetchTournamentDetailsBySlug } from '@/lib/api/tournaments'
 import type { Match, MatchGame, Participant } from '@/types'
@@ -31,6 +32,7 @@ export function useBracketPublic(): UseBracketPublicReturn {
   const matches = query.data?.matches ?? EMPTY_MATCHES
   const matchGames = query.data?.matchGames ?? EMPTY_MATCH_GAMES
   const tournament = query.data?.tournament ?? null
+  useGameTheme(tournament?.game)
 
   const standings = useMemo(() => getStandings(matches), [matches])
   const participantMap = useMemo(

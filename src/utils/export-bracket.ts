@@ -12,31 +12,46 @@ function sanitizeFileName(name: string): string {
   )
 }
 
-async function renderBracketDataUrl(element: HTMLElement) {
+async function renderBracketDataUrl(element: HTMLElement, transparent: boolean) {
   const width = element.scrollWidth
   const height = element.scrollHeight
   const isLight = document.documentElement.dataset.theme === 'light'
-  const backgroundColor = isLight ? '#f4f4f2' : '#0a0a0c'
+  const isBilliard = document.documentElement.dataset.gameTheme === 'billiard'
+  const backgroundColor = isBilliard
+    ? isLight
+      ? '#dceef8'
+      : '#0b263a'
+    : isLight
+      ? '#f4f4f2'
+      : '#0a0a0c'
 
   const dataUrl = await toPng(element, {
-    backgroundColor,
+    backgroundColor: transparent ? undefined : backgroundColor,
     pixelRatio: 2,
     width,
     height,
     style: {
       width: `${width}px`,
       height: `${height}px`,
+      ...(transparent
+        ? {
+            backgroundColor: 'transparent',
+            backgroundImage: 'none',
+            boxShadow: 'none',
+            borderColor: 'transparent',
+          }
+        : {}),
     },
   })
 
-  return { dataUrl, width, height, isLight }
+  return { dataUrl, width, height, isLight, isBilliard }
 }
 
 export async function exportBracketToPng(
   element: HTMLElement,
   tournamentName: string,
 ): Promise<void> {
-  const { dataUrl } = await renderBracketDataUrl(element)
+  const { dataUrl } = await renderBracketDataUrl(element, true)
   const link = document.createElement('a')
   link.download = `${sanitizeFileName(tournamentName)}-bracket.png`
   link.href = dataUrl
@@ -47,7 +62,10 @@ export async function exportBracketToPdf(
   element: HTMLElement,
   tournamentName: string,
 ): Promise<void> {
-  const { dataUrl, width, height, isLight } = await renderBracketDataUrl(element)
+  const { dataUrl, width, height, isLight, isBilliard } = await renderBracketDataUrl(
+    element,
+    false,
+  )
   const orientation = width >= height ? 'landscape' : 'portrait'
   const padding = 24
   const pdf = new jsPDF({
@@ -56,7 +74,13 @@ export async function exportBracketToPdf(
     format: [width + padding * 2, height + padding * 2],
   })
 
-  if (isLight) {
+  if (isBilliard) {
+    if (isLight) {
+      pdf.setFillColor(220, 238, 248)
+    } else {
+      pdf.setFillColor(11, 38, 58)
+    }
+  } else if (isLight) {
     pdf.setFillColor(244, 244, 242)
   } else {
     pdf.setFillColor(10, 10, 12)

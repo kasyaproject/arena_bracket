@@ -1,3 +1,4 @@
+import { ArrowRight, Lock } from 'lucide-react'
 import { Link } from 'react-router'
 import { GameIcon } from '@/components/game-icon'
 import { Input } from '@/components/input'
@@ -84,35 +85,33 @@ export function GameHubPage() {
                 </h2>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {activeGames.map((game) => (
                   <Link
                     key={game.id}
                     to={`/games/${game.id}`}
-                    className="group relative flex items-center gap-4 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 p-4 transition-colors hover:border-slate-700 hover:border-l-indigo-400 hover:bg-slate-800/70"
+                    className="group flex items-center gap-3 rounded-md border border-slate-800 border-l-2 border-l-indigo-500 bg-slate-900 px-3 py-2.5 transition-colors hover:border-slate-700 hover:border-l-indigo-400 hover:bg-slate-800/70"
                   >
-                    <GameIcon name={game.name} iconUrl={game.iconUrl} size="md" />
+                    <GameIcon name={game.name} iconUrl={game.iconUrl} size="sm" />
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-display truncate text-xl font-extrabold uppercase tracking-wide text-white transition-colors group-hover:text-indigo-400">
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="truncate text-sm font-semibold text-white transition-colors group-hover:text-indigo-400">
                           {game.name}
                         </h3>
                         {game.tournamentCount > 0 ? (
-                          <span className="rounded-sm bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-indigo-300">
+                          <span className="rounded-xs bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-300">
                             {game.tournamentCount}
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-400">{game.category}</p>
+                      <p className="truncate text-[11px] text-slate-400">{game.category}</p>
                     </div>
 
-                    <span
-                      className="shrink-0 font-mono text-xs font-semibold text-slate-400 transition-colors group-hover:text-indigo-400"
+                    <ArrowRight
+                      className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-400"
                       aria-hidden="true"
-                    >
-                      →
-                    </span>
+                    />
                   </Link>
                 ))}
               </div>
@@ -154,19 +153,10 @@ export function GameHubPage() {
                       </p>
                       <p className="truncate text-[11px] text-slate-500">{game.category}</p>
                     </div>
-                    <svg
+                    <Lock
                       className="h-3.5 w-3.5 shrink-0 text-slate-500"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
                       aria-label="Terkunci"
-                    >
-                      <rect x="5" y="11" width="14" height="10" rx="2" />
-                      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                    </svg>
+                    />
                   </div>
                 ))}
               </div>

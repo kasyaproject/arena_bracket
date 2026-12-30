@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import type { Game, TournamentTier, TournamentVisibility } from '@/types'
+import type { PrizeCurrency } from '@/utils/prize-pool'
 
 export interface CreateTournamentModalProps {
   isOpen: boolean
@@ -22,6 +23,10 @@ export interface UseCreateTournamentModalReturn {
   setStartDate: (value: string) => void
   endDate: string
   setEndDate: (value: string) => void
+  prizeCurrency: PrizeCurrency
+  setPrizeCurrency: (value: PrizeCurrency) => void
+  prizePoolAmount: number
+  setPrizePoolRaw: (raw: string) => void
   isSubmitting: boolean
   errorMessage: string | null
   handleSubmit: (event: FormEvent) => Promise<void>

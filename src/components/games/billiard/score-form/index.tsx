@@ -3,7 +3,9 @@ import { BilliardRackHistory } from '@/components/games/billiard/rack-history'
 import { Button } from '@/components/button'
 import { DatePicker } from '@/components/date-picker'
 import { Input } from '@/components/input'
+import { Select } from '@/components/select'
 import {
+  BILLIARD_RACE_TO_OPTIONS,
   SNOOKER_BALL_KEYS,
   SNOOKER_BALL_POINTS,
   calculateSnookerPoints,
@@ -24,6 +26,7 @@ export function BilliardScoreForm({
 }: BilliardScoreFormProps) {
   const {
     raceTo,
+    handleChangeRaceTo,
     discipline,
     tableNumber,
     setTableNumber,
@@ -36,8 +39,6 @@ export function BilliardScoreForm({
     recordedRacks,
     activeRack,
     selectedRackNumber,
-    tapTargetSide,
-    setTapTargetSide,
     unlockedRackNumbers,
     draggingBall,
     setDraggingBall,
@@ -47,7 +48,6 @@ export function BilliardScoreForm({
     registerBallNode,
     errorMessage,
     handleSelectRack,
-    handleTapTableBall,
     handleTapPlayerBall,
     handleBallPointerDown,
     handleDropOnZone,
@@ -74,7 +74,7 @@ export function BilliardScoreForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Input
           label="Nomor Meja"
           placeholder="Meja 1 / TV Table"
@@ -86,6 +86,15 @@ export function BilliardScoreForm({
           label="Tanggal & Jam Match (WIB)"
           value={scheduledAtInput}
           onChange={setScheduledAtInput}
+        />
+        <Select
+          label={`Race to (${unitLabel})`}
+          value={String(raceTo)}
+          onChange={(event) => handleChangeRaceTo(Number(event.target.value))}
+          options={BILLIARD_RACE_TO_OPTIONS.map((value) => ({
+            value: String(value),
+            label: `Race to ${value}`,
+          }))}
         />
       </div>
 
@@ -145,7 +154,7 @@ export function BilliardScoreForm({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-            Pilih {unitLabel} ({discipline})
+            {unitLabel} Match ({discipline})
           </p>
           <span className="text-[11px] text-slate-400">
             Selesaikan {unitLabel.toLowerCase()} sebelumnya untuk membuka berikutnya
@@ -221,7 +230,7 @@ export function BilliardScoreForm({
                 Input Bola — {unitLabel} {activeRack.rackNumber}
               </p>
               <p className="text-[11px] text-slate-400">
-                Tap bola atau drag &amp; drop ke pemain (tap bola pemain untuk batal).
+                Drag &amp; drop bola ke kotak pemain (tarik kembali atau tap bola pemain untuk batal).
               </p>
             </div>
             <button
@@ -230,34 +239,6 @@ export function BilliardScoreForm({
               className="text-xs text-slate-400 hover:text-white"
             >
               Tutup {unitLabel}
-            </button>
-          </div>
-
-          {/* Touch-friendly active player selector for tap-to-pot */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-md border border-slate-800 bg-slate-900 p-1">
-            <button
-              type="button"
-              onClick={() => setTapTargetSide('A')}
-              className={cn(
-                'truncate rounded-sm px-2.5 py-1.5 text-xs font-semibold transition-colors',
-                tapTargetSide === 'A'
-                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
-                  : 'text-slate-400 hover:text-slate-200',
-              )}
-            >
-              Tap → {participantA.name}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTapTargetSide('B')}
-              className={cn(
-                'truncate rounded-sm px-2.5 py-1.5 text-xs font-semibold transition-colors',
-                tapTargetSide === 'B'
-                  ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/50'
-                  : 'text-slate-400 hover:text-slate-200',
-              )}
-            >
-              Tap → {participantB.name}
             </button>
           </div>
 
@@ -282,7 +263,7 @@ export function BilliardScoreForm({
           >
             <p className="mb-2 text-center text-[10px] font-medium uppercase tracking-wider text-emerald-400/80">
               {isSnooker
-                ? 'Bola Snooker (tarik atau tap ke pemain)'
+                ? 'Bola Snooker (tarik ke kotak pemain)'
                 : `Bola di Meja (${remainingPoolBalls.length})`}
             </p>
 
@@ -300,14 +281,13 @@ export function BilliardScoreForm({
                       onPointerDown={(event) =>
                         handleBallPointerDown(event, { ballKey, from: 'table' })
                       }
-                      onClick={() => handleTapTableBall(ballKey)}
                       onDragStart={(event) => {
                         event.dataTransfer.effectAllowed = 'copyMove'
                         event.dataTransfer.setData('text/plain', ballKey)
                         setDraggingBall({ ballKey, from: 'table' })
                       }}
                       onDragEnd={handleDragEnd}
-                      title={`Tap atau tarik bola ${ballKey} (+${SNOOKER_BALL_POINTS[ballKey]} poin)`}
+                      title={`Tarik bola ${ballKey} (+${SNOOKER_BALL_POINTS[ballKey]} poin)`}
                       className={cn(
                         'flex touch-none cursor-grab flex-col items-center gap-1 rounded-md border border-slate-800 bg-slate-900/80 p-1.5 transition-all duration-200 hover:scale-105 hover:border-emerald-400/60 active:scale-95 active:cursor-grabbing',
                         isDraggingThis && 'scale-75 opacity-30',
@@ -345,14 +325,13 @@ export function BilliardScoreForm({
                       onPointerDown={(event) =>
                         handleBallPointerDown(event, { ballKey: key, from: 'table' })
                       }
-                      onClick={() => handleTapTableBall(key)}
                       onDragStart={(event) => {
                         event.dataTransfer.effectAllowed = 'move'
                         event.dataTransfer.setData('text/plain', key)
                         setDraggingBall({ ballKey: key, from: 'table' })
                       }}
                       onDragEnd={handleDragEnd}
-                      title={`Tap atau tarik Bola ${ballNum} ke pemain`}
+                      title={`Tarik Bola ${ballNum} ke kotak pemain`}
                       className={cn(
                         'touch-none cursor-grab rounded-full p-0.5 transition-all duration-200 hover:scale-110 active:scale-95 active:cursor-grabbing',
                         isDraggingThis && 'scale-75 opacity-25',
@@ -570,7 +549,7 @@ export function BilliardScoreForm({
       {recordedRacks.length > 0 ? (
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Detail per {unitLabel}
+            Result Match
           </p>
           <BilliardRackHistory
             racks={recordedRacks}

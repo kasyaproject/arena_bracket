@@ -13,7 +13,7 @@ export const BILLIARD_DISCIPLINES: BilliardDiscipline[] = [
   'Snooker',
 ]
 
-export const BILLIARD_RACE_TO_OPTIONS = [3, 5, 7, 9, 11, 13] as const
+export const BILLIARD_RACE_TO_OPTIONS = [1, 3, 5, 7, 9, 11, 13] as const
 
 export const SNOOKER_BALL_KEYS = [
   'red',
@@ -41,7 +41,11 @@ export const BILLIARD_PROFILE: GameProfile = {
   key: 'billiard',
   label: 'Billiard',
   matchKeywords: ['billiard', 'biliar', 'pool', 'snooker'],
-  accentBadgeClass: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+  accentBadgeClass: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+  theme: {
+    connectorDecidedColor: '#38bdf8',
+    connectorPendingColor: '#25587a',
+  },
 }
 
 export function getPoolBallsForDiscipline(discipline: BilliardDiscipline): number[] {

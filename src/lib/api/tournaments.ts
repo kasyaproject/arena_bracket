@@ -341,11 +341,23 @@ export async function updateParticipantSeeds(participants: Participant[]): Promi
   if (error) throw error
 }
 
+export interface DraftMatchOverride {
+  scheduledAt?: string | null
+  metadata?: Record<string, unknown>
+}
+
+export function getMatchSlotKey(
+  match: Pick<Match, 'bracketSection' | 'isThirdPlace' | 'round' | 'position'>,
+): string {
+  return `${match.bracketSection}:${match.isThirdPlace ? '3p' : 'std'}:${match.round}:${match.position}`
+}
+
 export async function startTournamentBracket(
   tournament: Tournament,
   participants: Participant[],
+  matchOverrides?: Record<string, DraftMatchOverride>,
 ): Promise<Match[]> {
-  const matches = generateBracket({
+  const generated = generateBracket({
     tournamentId: tournament.id,
     participants,
     format: tournament.format,
@@ -353,6 +365,21 @@ export async function startTournamentBracket(
     defaultBestOf: tournament.scoreFormat === 'best-of' ? (tournament.bestOf ?? 3) : null,
     roundBestOf: tournament.scoreFormat === 'best-of' ? tournament.roundBestOf : undefined,
   })
+
+  const matches = matchOverrides
+    ? generated.map((match) => {
+        const override = matchOverrides[getMatchSlotKey(match)]
+        if (!override) return match
+        return {
+          ...match,
+          scheduledAt:
+            override.scheduledAt !== undefined ? override.scheduledAt : match.scheduledAt,
+          metadata: override.metadata
+            ? { ...match.metadata, ...override.metadata }
+            : match.metadata,
+        }
+      })
+    : generated
 
   // Insert matches with null next/loser links first to satisfy self-referencing FKs, then upsert links
   const baseRows = matches.map((match) => ({

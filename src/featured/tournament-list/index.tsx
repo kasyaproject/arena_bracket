@@ -1,8 +1,7 @@
+import { ChevronDown, Trophy } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Link, useOutletContext } from 'react-router'
+import { Link } from 'react-router'
 import { BILLIARD_TYPE_ASSETS } from '@/assets/billiard'
-import type { AppLayoutOutletContext } from '@/components/app-layout/types'
-import { Button } from '@/components/button'
 import { GameIcon } from '@/components/game-icon'
 import { Select } from '@/components/select'
 import {
@@ -13,6 +12,7 @@ import {
 import type { Tournament, TournamentFormat, TournamentTier } from '@/types'
 import { cn } from '@/utils/cn'
 import { formatTournamentDateRange } from '@/utils/format-date'
+import { getPrizePool } from '@/utils/prize-pool'
 import { TOURNAMENT_TIERS, getTierBadgeClass, getTournamentTier } from '@/utils/tier'
 import { useTournamentList } from './hooks'
 import type { TournamentSectionKey } from './types'
@@ -23,25 +23,25 @@ const SECTION_META: Array<{
   dotClass: string
   emptyText: string
 }> = [
-  {
-    key: 'ongoing',
-    title: 'Ongoing',
-    dotClass: 'bg-amber-400',
-    emptyText: 'Tidak ada turnamen yang sedang berlangsung.',
-  },
-  {
-    key: 'upcoming',
-    title: 'Upcoming',
-    dotClass: 'bg-sky-400',
-    emptyText: 'Tidak ada turnamen yang akan datang (Draft).',
-  },
-  {
-    key: 'completed',
-    title: 'Completed',
-    dotClass: 'bg-emerald-400',
-    emptyText: 'Belum ada turnamen yang selesai.',
-  },
-]
+    {
+      key: 'ongoing',
+      title: 'Ongoing',
+      dotClass: 'bg-amber-400',
+      emptyText: 'Tidak ada turnamen yang sedang berlangsung.',
+    },
+    {
+      key: 'upcoming',
+      title: 'Upcoming',
+      dotClass: 'bg-sky-400',
+      emptyText: 'Tidak ada turnamen yang akan datang (Draft).',
+    },
+    {
+      key: 'completed',
+      title: 'Completed',
+      dotClass: 'bg-emerald-400',
+      emptyText: 'Belum ada turnamen yang selesai.',
+    },
+  ]
 
 function formatScoreRule(tournament: Tournament): string {
   if (getGameProfile(tournament.game).key === 'billiard') {
@@ -54,9 +54,7 @@ function formatScoreRule(tournament: Tournament): string {
 }
 
 export function TournamentListPage() {
-  const { openCreateModal } = useOutletContext<AppLayoutOutletContext>()
   const {
-    currentUserId,
     game,
     groupedTournaments,
     expandedSections,
@@ -73,8 +71,6 @@ export function TournamentListPage() {
     resetFilters,
     isLoading,
     errorMessage,
-    deletingId,
-    handleDelete,
   } = useTournamentList()
 
   const isBilliardGame = game ? getGameProfile(game.name).key === 'billiard' : false
@@ -96,14 +92,10 @@ export function TournamentListPage() {
               ) : null}
             </div>
             <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
-              Kelola bracket turnamen dan bagikan link live ke penonton.
+              Jelajahi daftar turnamen publik dan pantau bracket secara live.
             </p>
           </div>
         </div>
-
-        <Button onClick={() => openCreateModal(game?.id)} className="w-full sm:w-auto">
-          + Buat Turnamen {game ? game.name : 'Baru'}
-        </Button>
       </div>
 
       {errorMessage ? (
@@ -145,7 +137,13 @@ export function TournamentListPage() {
                 <span>
                   Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                 </span>
-                <span aria-hidden="true">{isFilterOpen ? '▴' : '▾'}</span>
+                <ChevronDown
+                  className={cn(
+                    'h-3.5 w-3.5 transition-transform',
+                    isFilterOpen && 'rotate-180',
+                  )}
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>
@@ -224,20 +222,14 @@ export function TournamentListPage() {
                         {items.length}
                       </span>
                     </div>
-                    <motion.svg
+                    <motion.span
                       animate={{ rotate: isOpen ? 180 : 0 }}
                       transition={{ duration: 0.22, ease: 'easeInOut' }}
-                      className="h-4 w-4 text-slate-400"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
+                      className="inline-flex text-slate-400"
                       aria-hidden="true"
                     >
-                      <path
-                        fillRule="evenodd"
-                        d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                        clipRule="evenodd"
-                      />
-                    </motion.svg>
+                      <ChevronDown className="h-4 w-4" />
+                    </motion.span>
                   </button>
 
                   <AnimatePresence initial={false}>
@@ -262,6 +254,7 @@ export function TournamentListPage() {
                                 ? getBilliardTournamentMetadata(tournament.metadata).discipline
                                 : null
                               const tier = getTournamentTier(tournament.metadata)
+                              const prizePool = getPrizePool(tournament.metadata)
 
                               return (
                                 <div
@@ -299,7 +292,7 @@ export function TournamentListPage() {
                                       <p className="truncate text-xs text-slate-400">
                                         {formatScoreRule(tournament)}
                                         {tournament.format === 'single-elimination' &&
-                                        tournament.hasThirdPlaceMatch
+                                          tournament.hasThirdPlaceMatch
                                           ? ' • Juara 3'
                                           : ''}
                                       </p>
@@ -307,18 +300,15 @@ export function TournamentListPage() {
                                   </div>
 
                                   <div className="flex shrink-0 flex-col items-end justify-end gap-1 sm:flex-row sm:items-center sm:gap-2">
-                                    {currentUserId && tournament.ownerId === currentUserId ? (
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        isLoading={deletingId === tournament.id}
-                                        onClick={() => handleDelete(tournament)}
-                                        className="h-6 px-1.5 text-[11px] text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 sm:order-2 sm:h-8 sm:px-3 sm:text-xs"
-                                      >
-                                        Hapus
-                                      </Button>
+                                    {prizePool ? (
+                                      <span className="inline-flex items-center gap-1 rounded-xs border border-amber-500/35 bg-amber-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 sm:text-[11px]">
+                                        <Trophy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                        <span className="max-w-32 truncate sm:max-w-44">
+                                          {prizePool}
+                                        </span>
+                                      </span>
                                     ) : null}
-                                    <span className="font-mono text-[9px] text-slate-400 sm:order-1 sm:rounded-xs sm:bg-slate-800/80 sm:px-2 sm:py-0.5 sm:text-[11px] sm:text-slate-300">
+                                    <span className="font-mono text-[9px] text-slate-400 sm:rounded-xs sm:bg-slate-800/80 sm:px-2 sm:py-0.5 sm:text-[11px] sm:text-slate-300">
                                       {formatTournamentDateRange(
                                         tournament.startDate,
                                         tournament.endDate,
