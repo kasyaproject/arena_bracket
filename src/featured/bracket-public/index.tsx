@@ -1,3 +1,4 @@
+import { Trophy } from 'lucide-react'
 import { Link } from 'react-router'
 import { BilliardMatchDetailModal } from '@/components/games/billiard'
 import { BracketView } from '@/components/bracket-view'
@@ -10,6 +11,7 @@ import { ThemeToggle } from '@/components/theme-toggle'
 import { NotFoundPage } from '@/featured/not-found'
 import { getBilliardTournamentMetadata, getGameProfile } from '@/lib/game-profiles'
 import { formatTournamentDateRange } from '@/utils/format-date'
+import { getPrizeCurrency, getPrizeDistribution, getPrizePool } from '@/utils/prize-pool'
 import { useBracketPublic } from './hooks'
 
 export function BracketPublicPage() {
@@ -30,6 +32,9 @@ export function BracketPublicPage() {
   } = useBracketPublic()
 
   const isBilliard = tournament ? getGameProfile(tournament.game).key === 'billiard' : false
+  const prizePool = tournament ? getPrizePool(tournament.metadata) : ''
+  const prizeCurrency = tournament ? getPrizeCurrency(tournament.metadata) : 'IDR'
+  const prizeDistribution = tournament ? getPrizeDistribution(tournament.metadata) : {}
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -115,6 +120,15 @@ export function BracketPublicPage() {
                       </span>
                     </>
                   ) : null}
+                  {prizePool ? (
+                    <>
+                      <span>•</span>
+                      <span className="inline-flex items-center gap-1 font-mono font-semibold text-amber-300">
+                        <Trophy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>{prizePool}</span>
+                      </span>
+                    </>
+                  ) : null}
                 </div>
               </div>
 
@@ -135,7 +149,13 @@ export function BracketPublicPage() {
               </div>
             ) : (
               <div className="space-y-6">
-                <StandingsBanner matches={matches} participants={participants} />
+                <StandingsBanner
+                  matches={matches}
+                  participants={participants}
+                  prizePool={prizePool}
+                  prizeCurrency={prizeCurrency}
+                  prizeDistribution={prizeDistribution}
+                />
                 <ParticipantsGrid participants={participants} />
 
                 <BracketView

@@ -6,6 +6,7 @@ export interface ModalProps {
   isOpen: boolean
   title: string
   description?: string
+  icon?: ReactNode
   size?: ModalSize
   onClose: () => void
   children: ReactNode

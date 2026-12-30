@@ -1,14 +1,16 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import type { ScoreInputSubmitPayload } from '@/components/score-input/types'
 import { useAuth } from '@/hooks/use-auth'
+import { useGameTheme } from '@/hooks/use-game-theme'
 import { useTournamentRealtime } from '@/hooks/use-tournament-realtime'
 import {
   addParticipants,
   checkIsTournamentEditor,
   fetchTournamentDetailsById,
   fetchTournamentEditors,
+  getMatchSlotKey,
   regenerateEditInviteToken,
   removeParticipant,
   removeTournamentEditor,
@@ -20,6 +22,7 @@ import {
   updateTournamentSettings,
   updateTournamentVisibility,
 } from '@/lib/api/tournaments'
+import type { DraftMatchOverride } from '@/lib/api/tournaments'
 import type {
   BestOfValue,
   Match,
@@ -51,6 +54,7 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
   const { user, isLoading: isAuthLoading } = useAuth()
   const queryClient = useQueryClient()
   const bracketRef = useRef<HTMLDivElement | null>(null)
+  const draftPrizePatchRef = useRef<Record<string, unknown> | null>(null)
 
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null)
   const [editingLogoParticipant, setEditingLogoParticipant] = useState<Participant | null>(null)
@@ -58,8 +62,12 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
   const [copiedEditLink, setCopiedEditLink] = useState(false)
   const [isShareAccessOpen, setIsShareAccessOpen] = useState(false)
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false)
+  const [isPrizeModalOpen, setIsPrizeModalOpen] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [draftSeeds, setDraftSeeds] = useState<Record<string, number>>({})
+  const [draftMatchOverrides, setDraftMatchOverrides] = useState<
+    Record<string, DraftMatchOverride>
+  >({})
 
   const queryKey = useMemo(() => ['tournament', 'detail', id] as const, [id])
   const editorsQueryKey = useMemo(() => ['tournament', 'editors', id] as const, [id])
@@ -71,6 +79,7 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
   })
 
   const loadedTournament = query.data?.tournament ?? null
+  useGameTheme(loadedTournament?.game)
   const isOwner = Boolean(user && loadedTournament && loadedTournament.ownerId === user.id)
 
   const isEditorQuery = useQuery({
@@ -95,6 +104,25 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
   }
 
   const updateSettingsMutation = useMutation({
+    mutationFn: (input: {
+      format: TournamentFormat
+      scoreFormat: ScoreFormat
+      bestOf: BestOfValue | null
+      roundBestOf: RoundBestOfConfig
+      hasThirdPlaceMatch: boolean
+      startDate?: string | null
+      endDate?: string | null
+      metadata?: Record<string, unknown>
+    }) =>
+      updateTournamentSettings({
+        id: id!,
+        ...input,
+      }),
+    onSuccess: invalidateDetail,
+  })
+
+  const silentUpdateSettingsMutation = useMutation({
+    meta: { silent: true },
     mutationFn: (input: {
       format: TournamentFormat
       scoreFormat: ScoreFormat
@@ -162,11 +190,11 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
       queryClient.setQueryData<TournamentDetails>(queryKey, (current) =>
         current
           ? {
-              ...current,
-              participants: current.participants.map((p) =>
-                p.id === participantId ? { ...p, logoUrl } : p,
-              ),
-            }
+            ...current,
+            participants: current.participants.map((p) =>
+              p.id === participantId ? { ...p, logoUrl } : p,
+            ),
+          }
           : current,
       )
       try {
@@ -186,13 +214,34 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
   const startMutation = useMutation({
     mutationFn: async (seededParticipants: Participant[]) => {
       if (!query.data) return
+      let targetTournament = query.data.tournament
+      if (draftPrizePatchRef.current) {
+        targetTournament = await updateTournamentSettings({
+          id: targetTournament.id,
+          format: targetTournament.format,
+          scoreFormat: targetTournament.scoreFormat,
+          bestOf: targetTournament.bestOf,
+          roundBestOf: targetTournament.roundBestOf,
+          hasThirdPlaceMatch: targetTournament.hasThirdPlaceMatch,
+          metadata: {
+            ...targetTournament.metadata,
+            ...draftPrizePatchRef.current,
+          },
+        })
+      }
       if (Object.keys(draftSeeds).length > 0) {
         await updateParticipantSeeds(seededParticipants)
       }
-      await startTournamentBracket(query.data.tournament, seededParticipants)
+      await startTournamentBracket(
+        targetTournament,
+        seededParticipants,
+        draftMatchOverrides,
+      )
     },
     onSuccess: async () => {
+      draftPrizePatchRef.current = null
       setDraftSeeds({})
+      setDraftMatchOverrides({})
       await invalidateDetail()
     },
   })
@@ -275,7 +324,7 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
       return EMPTY_MATCHES
     }
     let seq = 0
-    return generateBracket({
+    const generated = generateBracket({
       tournamentId: tournament.id,
       participants,
       format: tournament.format,
@@ -287,7 +336,19 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
         return `preview-${seq}`
       },
     })
-  }, [tournament, participants])
+    return generated.map((match) => {
+      const override = draftMatchOverrides[getMatchSlotKey(match)]
+      if (!override) return match
+      return {
+        ...match,
+        scheduledAt:
+          override.scheduledAt !== undefined ? override.scheduledAt : match.scheduledAt,
+        metadata: override.metadata
+          ? { ...match.metadata, ...override.metadata }
+          : match.metadata,
+      }
+    })
+  }, [tournament, participants, draftMatchOverrides])
 
   const selectedParticipantA = selectedMatch?.participantAId
     ? (participantMap.get(selectedMatch.participantAId) ?? null)
@@ -321,6 +382,19 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     await runAction(() => updateSettingsMutation.mutateAsync(input))
   }
 
+  async function handleSilentUpdateSettings(input: {
+    format: TournamentFormat
+    scoreFormat: ScoreFormat
+    bestOf: BestOfValue | null
+    roundBestOf: RoundBestOfConfig
+    hasThirdPlaceMatch: boolean
+    startDate?: string | null
+    endDate?: string | null
+    metadata?: Record<string, unknown>
+  }) {
+    await runAction(() => silentUpdateSettingsMutation.mutateAsync(input))
+  }
+
   async function handleAddParticipants(names: string[]) {
     await runAction(() => addParticipantsMutation.mutateAsync(names))
   }
@@ -332,6 +406,13 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
   async function handleUpdateParticipantLogo(participantId: string, logoUrl: string | null) {
     await runAction(() => updateLogoMutation.mutateAsync({ participantId, logoUrl }))
   }
+
+  const handleDraftPrizeChange = useCallback(
+    (metadataPatch: Record<string, unknown> | null) => {
+      draftPrizePatchRef.current = metadataPatch
+    },
+    [],
+  )
 
   function handleShuffleParticipants() {
     if (participants.length < 2) return
@@ -368,6 +449,19 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
 
   async function handleSaveScore(payload: ScoreInputSubmitPayload) {
     await runAction(() => saveScoreMutation.mutateAsync(payload))
+  }
+
+  async function handleSavePreviewMatch(payload: ScoreInputSubmitPayload) {
+    if (!selectedMatch) return
+    const key = getMatchSlotKey(selectedMatch)
+    setDraftMatchOverrides((prev) => ({
+      ...prev,
+      [key]: {
+        scheduledAt: payload.scheduledAt,
+        metadata: payload.metadata,
+      },
+    }))
+    setSelectedMatch(null)
   }
 
   async function handleCopyShareLink() {
@@ -439,6 +533,7 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     copiedEditLink,
     isShareAccessOpen,
     isResetConfirmOpen,
+    isPrizeModalOpen,
     selectedMatch,
     selectedParticipantA,
     selectedParticipantB,
@@ -449,6 +544,9 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     setEditingLogoParticipant,
     setIsShareAccessOpen,
     setIsResetConfirmOpen,
+    setIsPrizeModalOpen,
+    handleDraftPrizeChange,
+    handleSilentUpdateSettings,
     handleUpdateSettings,
     handleAddParticipants,
     handleRemoveParticipant,
@@ -458,6 +556,7 @@ export function useTournamentDetail(): UseTournamentDetailReturn {
     handleStartTournament,
     handleResetBracket,
     handleSaveScore,
+    handleSavePreviewMatch,
     handleCopyShareLink,
     handleUpdateVisibility,
     handleCopyEditLink,

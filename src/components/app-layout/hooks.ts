@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useIsMutating, useQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/hooks/use-auth'
 import { fetchGames } from '@/lib/api/games'
@@ -17,6 +17,9 @@ export function useAppLayout() {
   const avatarMenuRef = useRef<HTMLDivElement | null>(null)
   const closeGameMenuTimerRef = useRef<number | null>(null)
 
+  const isMutatingCount = useIsMutating({
+    predicate: (mutation) => mutation.options.meta?.silent !== true,
+  })
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [createDefaultGameId, setCreateDefaultGameId] = useState<string | undefined>(undefined)
@@ -184,6 +187,7 @@ export function useAppLayout() {
       setIsAvatarMenuOpen((prev) => !prev)
     },
     handleSelectGame,
+    isGlobalLoading: isMutatingCount > 0 || isSigningOut,
     isSigningOut,
     isCreateModalOpen,
     createDefaultGameId,

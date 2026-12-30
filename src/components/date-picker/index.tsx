@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { createPortal } from 'react-dom'
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Drawer } from '@/components/drawer'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -56,9 +57,9 @@ export function DatePicker({
           type="button"
           onClick={handlePrevMonth}
           aria-label="Bulan sebelumnya"
-          className="flex h-9 w-9 items-center justify-center rounded-sm border border-slate-800 bg-slate-950 text-sm text-slate-300 transition-colors hover:border-slate-600 hover:text-white md:h-7 md:w-7 md:text-xs"
+          className="flex h-9 w-9 items-center justify-center rounded-sm border border-slate-800 bg-slate-950 text-slate-300 transition-colors hover:border-slate-600 hover:text-white md:h-7 md:w-7"
         >
-          ‹
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </button>
         <span className="font-display text-base font-bold uppercase tracking-wider text-white md:text-sm">
           {monthLabel}
@@ -67,9 +68,9 @@ export function DatePicker({
           type="button"
           onClick={handleNextMonth}
           aria-label="Bulan berikutnya"
-          className="flex h-9 w-9 items-center justify-center rounded-sm border border-slate-800 bg-slate-950 text-sm text-slate-300 transition-colors hover:border-slate-600 hover:text-white md:h-7 md:w-7 md:text-xs"
+          className="flex h-9 w-9 items-center justify-center rounded-sm border border-slate-800 bg-slate-950 text-slate-300 transition-colors hover:border-slate-600 hover:text-white md:h-7 md:w-7"
         >
-          ›
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -211,19 +212,7 @@ export function DatePicker({
           {displayLabel || placeholder || defaultPlaceholder}
         </span>
 
-        <svg
-          className="h-4 w-4 shrink-0 text-slate-400"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="3" y="4" width="18" height="18" rx="2" />
-          <path d="M16 2v4M8 2v4M3 10h18" />
-        </svg>
+        <Calendar className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
       </button>
 
       {/* HP & Tablet (< 768px): Animated Spring Drawer with swipe-to-dismiss */}

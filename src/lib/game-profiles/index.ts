@@ -6,6 +6,10 @@ const DEFAULT_PROFILE: GameProfile = {
   label: 'Umum',
   matchKeywords: [],
   accentBadgeClass: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300',
+  theme: {
+    connectorDecidedColor: '#ff5500',
+    connectorPendingColor: '#3a3a46',
+  },
 }
 
 const REGISTERED_PROFILES: GameProfile[] = [BILLIARD_PROFILE]

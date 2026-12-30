@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
-import { useAuth } from '@/hooks/use-auth'
+import { useGameTheme } from '@/hooks/use-game-theme'
 import { fetchGames } from '@/lib/api/games'
-import { deleteTournament, fetchPublicTournaments } from '@/lib/api/tournaments'
+import { fetchPublicTournaments } from '@/lib/api/tournaments'
 import { getBilliardTournamentMetadata, getGameProfile } from '@/lib/game-profiles'
 import type { Game, Tournament, TournamentFormat, TournamentTier } from '@/types'
 import { getTournamentTier } from '@/utils/tier'
@@ -14,10 +14,7 @@ const EMPTY_TOURNAMENTS: Tournament[] = []
 
 export function useTournamentList(): UseTournamentListReturn {
   const { gameId } = useParams<{ gameId: string }>()
-  const { user } = useAuth()
-  const queryClient = useQueryClient()
 
-  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [isFilterOpen, setIsFilterOpen] = useState(false)
   const [selectedTier, setSelectedTier] = useState<TournamentTier | 'all'>('all')
   const [selectedFormat, setSelectedFormat] = useState<TournamentFormat | 'all'>('all')
@@ -47,6 +44,8 @@ export function useTournamentList(): UseTournamentListReturn {
     () => (gameId ? (games.find((g) => g.id === gameId) ?? null) : null),
     [games, gameId],
   )
+
+  useGameTheme(game?.name)
 
   const gameTournaments = useMemo(() => {
     if (!game) return allTournaments
@@ -90,16 +89,6 @@ export function useTournamentList(): UseTournamentListReturn {
     (selectedFormat !== 'all' ? 1 : 0) +
     (selectedDiscipline !== 'all' ? 1 : 0)
 
-  const deleteMutation = useMutation({
-    mutationFn: deleteTournament,
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['tournaments', 'public'] }),
-        queryClient.invalidateQueries({ queryKey: ['tournaments', 'mine'] }),
-      ])
-    },
-  })
-
   function toggleSection(key: TournamentSectionKey) {
     setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }))
   }
@@ -110,24 +99,9 @@ export function useTournamentList(): UseTournamentListReturn {
     setSelectedDiscipline('all')
   }
 
-  async function handleDelete(tournament: Tournament) {
-    const confirmed = window.confirm(
-      `Hapus turnamen "${tournament.name}"? Semua peserta dan skor akan ikut terhapus.`,
-    )
-    if (!confirmed) return
-
-    setDeletingId(tournament.id)
-    try {
-      await deleteMutation.mutateAsync(tournament.id)
-    } finally {
-      setDeletingId(null)
-    }
-  }
-
   const error = gamesQuery.error ?? tournamentsQuery.error
 
   return {
-    currentUserId: user?.id ?? null,
     game,
     tournaments: filteredTournaments,
     groupedTournaments,
@@ -145,7 +119,5 @@ export function useTournamentList(): UseTournamentListReturn {
     resetFilters,
     isLoading: gamesQuery.isLoading || tournamentsQuery.isLoading,
     errorMessage: error instanceof Error ? error.message : null,
-    deletingId,
-    handleDelete,
   }
 }

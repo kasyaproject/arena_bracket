@@ -1,8 +1,10 @@
+import { ArrowRight, ChevronDown, Lock } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, Outlet } from 'react-router'
 import { Button } from '@/components/button'
 import { CreateTournamentModal } from '@/components/create-tournament-modal'
 import { GameIcon } from '@/components/game-icon'
+import { LoadingOverlay } from '@/components/loading-overlay'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { isGameAvailable } from '@/lib/game-profiles'
 import { cn } from '@/utils/cn'
@@ -32,6 +34,7 @@ export function AppLayout() {
     isAvatarMenuOpen,
     toggleAvatarMenu,
     handleSelectGame,
+    isGlobalLoading,
     isSigningOut,
     isCreateModalOpen,
     createDefaultGameId,
@@ -107,21 +110,13 @@ export function AppLayout() {
                 )}
               >
                 <span>Game</span>
-                <svg
+                <ChevronDown
                   className={cn(
                     'h-4 w-4 text-slate-400 transition-transform',
                     isGameMenuOpen && 'rotate-180 text-indigo-300',
                   )}
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
                   aria-hidden="true"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+                />
               </button>
             </div>
 
@@ -247,9 +242,10 @@ export function AppLayout() {
                     <button
                       type="button"
                       onClick={() => handleSelectGame(null)}
-                      className="text-xs font-medium text-indigo-300 hover:text-indigo-200"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-indigo-300 hover:text-indigo-200"
                     >
-                      Lihat Halaman Pilih Game →
+                      <span>Lihat Halaman Pilih Game</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
 
@@ -298,19 +294,10 @@ export function AppLayout() {
                             </p>
                           </div>
                           {isLocked ? (
-                            <svg
+                            <Lock
                               className="h-3.5 w-3.5 shrink-0 text-slate-500"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
                               aria-hidden="true"
-                            >
-                              <rect x="5" y="11" width="14" height="10" rx="2" />
-                              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                            </svg>
+                            />
                           ) : null}
                         </button>
                       )
@@ -342,6 +329,8 @@ export function AppLayout() {
         defaultGameId={createDefaultGameId}
         onClose={closeCreateModal}
       />
+
+      <LoadingOverlay isOpen={isGlobalLoading} />
     </div>
   )
 }

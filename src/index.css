@@ -29,6 +29,7 @@
 }
 
 @layer base {
+
   html,
   body,
   #root {
@@ -104,6 +105,9 @@ html[data-theme='light'] {
 
   --color-amber-300: #b45309;
   --color-amber-200: #92400e;
+  --color-sky-950: #e0f2fe;
+  --color-sky-900: #bae6fd;
+  --color-sky-400: #0284c7;
   --color-sky-300: #0369a1;
   --color-sky-200: #075985;
   --color-rose-100: #881337;
@@ -135,6 +139,120 @@ html[data-theme='light'] .bg-indigo-500,
 html[data-theme='light'] .bg-emerald-600,
 html[data-theme='light'] .bg-rose-600\/90 {
   color: #ffffff;
+}
+
+/* Per-Game Theme: Billiard — Tournament Blue Cloth (Dark Mode) */
+html[data-game-theme='billiard'] {
+  --color-slate-950: #081c2b;
+  --color-slate-900: #0e2a3f;
+  --color-slate-800: #183d58;
+  --color-slate-700: #245375;
+  --color-slate-600: #386f96;
+  --color-slate-500: #6697b8;
+  --color-slate-400: #95bed9;
+  --color-slate-300: #c2dced;
+  --color-slate-200: #dfeef7;
+  --color-slate-100: #f0f8fc;
+  --color-slate-50: #ffffff;
+
+  --color-indigo-950: #072236;
+  --color-indigo-900: #0d3a5c;
+  --color-indigo-600: #0284c7;
+  --color-indigo-500: #0ea5e9;
+  --color-indigo-400: #38bdf8;
+  --color-indigo-300: #7dd3fc;
+  --color-indigo-200: #bae6fd;
+}
+
+html[data-game-theme='billiard'] .min-h-screen.bg-slate-950 {
+  background-color: #071926;
+  background-image: radial-gradient(ellipse 72% 62% at 50% 48%,
+      rgba(62, 184, 240, 0.42) 0%,
+      rgba(31, 126, 178, 0.28) 38%,
+      rgba(13, 52, 79, 0.14) 68%,
+      rgba(7, 25, 38, 0) 100%);
+  background-attachment: fixed;
+}
+
+html[data-game-theme='billiard'] * {
+  scrollbar-color: #245375 transparent;
+}
+
+html[data-game-theme='billiard'] *::-webkit-scrollbar-thumb {
+  background-color: #245375;
+}
+
+html[data-game-theme='billiard'] *::-webkit-scrollbar-thumb:hover {
+  background-color: #386f96;
+}
+
+/* Per-Game Theme: Billiard — Pool Chalk Blue (Light Mode) */
+html[data-theme='light'][data-game-theme='billiard'] {
+  --color-slate-950: #e7f2f8;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #c5dcea;
+  --color-slate-700: #a8cbe0;
+  --color-slate-600: #76a6c4;
+  --color-slate-500: #4c7894;
+  --color-slate-400: #355c75;
+  --color-slate-300: #214054;
+  --color-slate-200: #132938;
+  --color-slate-100: #0a1924;
+  --color-slate-50: #050d14;
+
+  --color-indigo-950: #e0f2fe;
+  --color-indigo-900: #bae6fd;
+  --color-indigo-600: #0369a1;
+  --color-indigo-500: #0284c7;
+  --color-indigo-400: #0ea5e9;
+  --color-indigo-300: #0369a1;
+  --color-indigo-200: #075985;
+}
+
+html[data-theme='light'][data-game-theme='billiard'] .min-h-screen.bg-slate-950 {
+  background-color: #d8ebf6;
+  background-image: radial-gradient(ellipse 72% 62% at 50% 48%,
+      rgba(125, 211, 252, 0.5) 0%,
+      rgba(56, 189, 248, 0.24) 42%,
+      rgba(216, 235, 246, 0) 80%);
+  background-attachment: fixed;
+}
+
+html[data-theme='light'][data-game-theme='billiard'] * {
+  scrollbar-color: #a8cbe0 transparent;
+}
+
+html[data-theme='light'][data-game-theme='billiard'] *::-webkit-scrollbar-thumb {
+  background-color: #a8cbe0;
+}
+
+html[data-theme='light'][data-game-theme='billiard'] *::-webkit-scrollbar-thumb:hover {
+  background-color: #76a6c4;
+}
+
+/* Tournament Blue Billiard Cloth spotlight canvas */
+.billiard-felt-canvas {
+  background-color: #0e354f;
+  background-image:
+    radial-gradient(ellipse 68% 60% at 50% 50%,
+      rgba(74, 190, 242, 0.44) 0%,
+      rgba(32, 126, 178, 0.28) 46%,
+      rgba(7, 25, 38, 0.62) 100%),
+    radial-gradient(circle at 1px 1px, rgba(186, 230, 253, 0.08) 1px, transparent 0);
+  background-size: 100% 100%, 18px 18px;
+  box-shadow: inset 0 0 56px rgba(4, 15, 24, 0.72);
+}
+
+html[data-theme='light'] .billiard-felt-canvas {
+  background-color: #d4eaf7;
+  background-image:
+    radial-gradient(ellipse 68% 60% at 50% 50%,
+      rgba(125, 211, 252, 0.42) 0%,
+      rgba(56, 189, 248, 0.18) 48%,
+      rgba(12, 74, 110, 0.12) 100%),
+    radial-gradient(circle at 1px 1px, rgba(3, 105, 161, 0.09) 1px, transparent 0);
+  background-size: 100% 100%, 18px 18px;
+  box-shadow: inset 0 0 36px rgba(12, 74, 110, 0.14);
 }
 
 /* Animate UI Theme Toggler: View Transitions clip-path wipe */
@@ -175,10 +293,12 @@ html[data-theme='light'] .bg-rose-600\/90 {
     opacity: 0;
     transform: scale(0.45) rotate(-35deg);
   }
+
   70% {
     opacity: 1;
     transform: scale(1.12) rotate(6deg);
   }
+
   100% {
     opacity: 1;
     transform: scale(1) rotate(0deg);
@@ -190,6 +310,7 @@ html[data-theme='light'] .bg-rose-600\/90 {
     opacity: 1;
     transform: scale(1) rotate(0deg);
   }
+
   100% {
     opacity: 0;
     transform: scale(0.35) rotate(25deg);
@@ -201,6 +322,7 @@ html[data-theme='light'] .bg-rose-600\/90 {
     opacity: 0.6;
     transform: translate(-50%, -50%) scale(0.9);
   }
+
   100% {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1.22);

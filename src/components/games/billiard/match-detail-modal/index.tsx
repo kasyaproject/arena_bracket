@@ -40,6 +40,13 @@ export function BilliardMatchDetailModal({
       size="xl"
       title="Detail Pertandingan Billiard"
       description={`${meta.discipline} • Race to ${meta.raceTo}${meta.tableNumber ? ` • ${meta.tableNumber}` : ''}${scheduleLabel ? ` • ${scheduleLabel}` : ''}`}
+      icon={
+        <img
+          src={BILLIARD_TYPE_ASSETS[meta.discipline]}
+          alt={meta.discipline}
+          className="h-10 w-10 rounded-md sm:h-11 sm:w-11"
+        />
+      }
       onClose={() => {
         setSelectedRackNumber(null)
         onClose()
@@ -55,11 +62,6 @@ export function BilliardMatchDetailModal({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <img
-              src={BILLIARD_TYPE_ASSETS[meta.discipline]}
-              alt={meta.discipline}
-              className="hidden h-7 w-7 rounded-md sm:block"
-            />
             {match.winnerId ? (
               <span
                 className={cn(
@@ -100,7 +102,7 @@ export function BilliardMatchDetailModal({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Pilih {unitLabel}
+              {unitLabel} Match
             </p>
             {selectedRackNumber !== null ? (
               <button
@@ -138,12 +140,12 @@ export function BilliardMatchDetailModal({
                   className={cn(
                     'flex flex-col justify-between rounded-xl border p-2.5 text-left transition-all',
                     !isUnlocked &&
-                      'cursor-not-allowed border-slate-800/60 bg-slate-950/40 opacity-45',
+                    'cursor-not-allowed border-slate-800/60 bg-slate-950/40 opacity-45',
                     isUnlocked &&
-                      !isSelected &&
-                      'border-slate-800 bg-slate-900/80 hover:border-emerald-500/60',
+                    !isSelected &&
+                    'border-slate-800 bg-slate-900/80 hover:border-emerald-500/60',
                     isSelected &&
-                      'border-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-400/50',
+                    'border-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-400/50',
                   )}
                 >
                   <div className="flex items-center justify-between gap-1">
@@ -179,7 +181,7 @@ export function BilliardMatchDetailModal({
         {/* Liquipedia-style per-rack detail */}
         <div className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Rincian Bola Masuk {selectedRackNumber ? `${unitLabel} ${selectedRackNumber}` : `per ${unitLabel}`}
+            Result Match{selectedRackNumber ? ` — ${unitLabel} ${selectedRackNumber}` : ''}
           </h3>
           <BilliardRackHistory
             racks={displayedRacks}

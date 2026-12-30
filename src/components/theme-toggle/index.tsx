@@ -1,3 +1,4 @@
+import { Moon, Sun } from 'lucide-react'
 import { cn } from '@/utils/cn'
 import { useThemeToggle } from './hooks'
 import type { ThemeToggleProps } from './types'
@@ -28,36 +29,22 @@ export function ThemeToggle({ direction = 'ltr' }: ThemeToggleProps) {
             : 'translate-x-5 bg-amber-400 text-[#0a0a0c]',
         )}
       >
-        {/* Moon Icon */}
-        <svg
+        <Moon
           className={cn(
-            'absolute h-2.5 w-2.5 transition-all duration-500',
+            'absolute h-2.5 w-2.5 fill-current transition-all duration-500',
             isDark ? 'rotate-0 scale-100 opacity-100' : '-rotate-180 scale-0 opacity-0',
           )}
-          viewBox="0 0 24 24"
-          fill="currentColor"
           aria-hidden="true"
-        >
-          <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
-        </svg>
+        />
 
-        {/* Sun Icon */}
-        <svg
+        <Sun
           className={cn(
             'absolute h-2.5 w-2.5 transition-all duration-500',
             isDark ? 'rotate-180 scale-0 opacity-0' : 'rotate-0 scale-100 opacity-100',
           )}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          strokeWidth={2.4}
           aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-        </svg>
+        />
       </span>
     </button>
   )

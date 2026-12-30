@@ -33,6 +33,7 @@ export interface UseTournamentDetailReturn {
   copiedEditLink: boolean
   isShareAccessOpen: boolean
   isResetConfirmOpen: boolean
+  isPrizeModalOpen: boolean
   selectedMatch: Match | null
   selectedParticipantA: Participant | null
   selectedParticipantB: Participant | null
@@ -43,6 +44,18 @@ export interface UseTournamentDetailReturn {
   setEditingLogoParticipant: (participant: Participant | null) => void
   setIsShareAccessOpen: (open: boolean) => void
   setIsResetConfirmOpen: (open: boolean) => void
+  setIsPrizeModalOpen: (open: boolean) => void
+  handleDraftPrizeChange: (metadataPatch: Record<string, unknown> | null) => void
+  handleSilentUpdateSettings: (input: {
+    format: TournamentFormat
+    scoreFormat: ScoreFormat
+    bestOf: BestOfValue | null
+    roundBestOf: RoundBestOfConfig
+    hasThirdPlaceMatch: boolean
+    startDate?: string | null
+    endDate?: string | null
+    metadata?: Record<string, unknown>
+  }) => Promise<void>
   handleUpdateSettings: (input: {
     format: TournamentFormat
     scoreFormat: ScoreFormat
@@ -61,6 +74,7 @@ export interface UseTournamentDetailReturn {
   handleStartTournament: () => Promise<void>
   handleResetBracket: () => Promise<void>
   handleSaveScore: (payload: ScoreInputSubmitPayload) => Promise<void>
+  handleSavePreviewMatch: (payload: ScoreInputSubmitPayload) => Promise<void>
   handleCopyShareLink: () => Promise<void>
   handleUpdateVisibility: (visibility: TournamentVisibility) => Promise<void>
   handleCopyEditLink: () => Promise<void>

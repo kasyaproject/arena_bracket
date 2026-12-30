@@ -1,5 +1,7 @@
 import { MatchCard } from '@/components/match-card'
+import { getGameProfile } from '@/lib/game-profiles'
 import type { Match } from '@/types'
+import { cn } from '@/utils/cn'
 import { isByeMatch, useBracketView } from './hooks'
 import type { RoundColumn } from './hooks'
 import type { BracketViewProps } from './types'
@@ -38,6 +40,8 @@ export function BracketView({
   } = useBracketView(participants, matches, matchGames, onSwapParticipants)
 
   const canDragSeeds = Boolean(onSwapParticipants)
+  const gameProfile = getGameProfile(tournament.game)
+  const isBilliard = gameProfile.key === 'billiard'
 
   if (upperRounds.length === 0 && !grandFinalMatch) {
     return (
@@ -154,7 +158,10 @@ export function BracketView({
       <div className="-mx-3 overflow-x-auto px-3 pb-3 touch-pan-x sm:mx-0 sm:px-0">
         <div
           ref={bracketRef}
-          className="inline-flex min-w-full flex-col gap-4 rounded-md border border-slate-800 bg-slate-950 p-3 sm:p-4"
+          className={cn(
+            'inline-flex min-w-full flex-col gap-4 rounded-md border border-slate-800 bg-slate-950 p-3 sm:p-4',
+            isBilliard && 'billiard-felt-canvas border-sky-700/60',
+          )}
         >
         <div ref={roundsContainerRef} className="relative flex items-stretch gap-9">
           {canvasSize.width > 0 && canvasSize.height > 0 ? (
@@ -169,7 +176,11 @@ export function BracketView({
                   key={connector.id}
                   d={connector.path}
                   fill="none"
-                  stroke={connector.isDecided ? '#ff5500' : '#3a3a46'}
+                  stroke={
+                    connector.isDecided
+                      ? gameProfile.theme.connectorDecidedColor
+                      : gameProfile.theme.connectorPendingColor
+                  }
                   strokeWidth={1.5}
                   strokeLinejoin="round"
                   strokeLinecap="round"

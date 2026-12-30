@@ -22,9 +22,15 @@ export interface BilliardMatchMetadata {
   racks?: BilliardRackLog[]
 }
 
+export interface GameThemeTokens {
+  connectorDecidedColor: string
+  connectorPendingColor: string
+}
+
 export interface GameProfile {
   key: GameProfileKey
   label: string
   matchKeywords: string[]
   accentBadgeClass: string
+  theme: GameThemeTokens
 }

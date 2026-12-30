@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { cn } from '@/utils/cn'
 import { useModal } from './hooks'
@@ -13,6 +14,7 @@ export function Modal({
   isOpen,
   title,
   description,
+  icon,
   size = 'md',
   onClose,
   children,
@@ -74,14 +76,19 @@ export function Modal({
             )}
           >
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 px-4 py-3 sm:px-6 sm:py-4">
-              <div className="min-w-0">
-                <h2
-                  id="modal-title"
-                  className="font-display text-lg font-bold uppercase tracking-wide text-white sm:text-xl"
-                >
-                  {title}
-                </h2>
-                {description ? <p className="mt-0.5 text-xs text-slate-400">{description}</p> : null}
+              <div className="flex min-w-0 items-center gap-3">
+                {icon ? <div className="shrink-0">{icon}</div> : null}
+                <div className="min-w-0">
+                  <h2
+                    id="modal-title"
+                    className="font-display text-lg font-bold uppercase tracking-wide text-white sm:text-xl"
+                  >
+                    {title}
+                  </h2>
+                  {description ? (
+                    <p className="mt-0.5 text-xs text-slate-400">{description}</p>
+                  ) : null}
+                </div>
               </div>
               <button
                 type="button"
@@ -89,7 +96,7 @@ export function Modal({
                 aria-label="Tutup"
                 className="shrink-0 rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
               >
-                ✕
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:px-6 sm:py-5">

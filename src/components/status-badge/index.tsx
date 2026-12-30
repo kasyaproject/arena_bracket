@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import type { TournamentStatus } from '@/types'
 import { cn } from '@/utils/cn'
 import type { StatusBadgeProps } from './types'
@@ -34,18 +35,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
           <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-400" />
         </span>
       ) : status === 'finished' ? (
-        <svg
-          className="h-3 w-3 shrink-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
+        <Check className="h-3 w-3 shrink-0" strokeWidth={2.8} aria-hidden="true" />
       ) : (
         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" aria-hidden="true" />
       )}

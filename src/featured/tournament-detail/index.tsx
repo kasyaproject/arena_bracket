@@ -1,3 +1,4 @@
+import { ArrowLeft, RotateCcw, Trophy } from 'lucide-react'
 import { Link } from 'react-router'
 import { BracketView } from '@/components/bracket-view'
 import { Button } from '@/components/button'
@@ -13,6 +14,8 @@ import { NotFoundPage } from '@/featured/not-found'
 import { UnauthorizedPage } from '@/featured/unauthorized'
 import { getBilliardTournamentMetadata, getGameProfile } from '@/lib/game-profiles'
 import { formatTournamentDateRange } from '@/utils/format-date'
+import { getPrizeCurrency, getPrizeDistribution, getPrizePool } from '@/utils/prize-pool'
+import { DraftPrizePool } from './components/draft-prize-pool'
 import { DraftSettings } from './components/draft-settings'
 import { ParticipantLogoModal } from './components/participant-logo-modal'
 import { ParticipantManager } from './components/participant-manager'
@@ -38,6 +41,7 @@ export function TournamentDetailPage() {
     copiedEditLink,
     isShareAccessOpen,
     isResetConfirmOpen,
+    isPrizeModalOpen,
     selectedMatch,
     selectedParticipantA,
     selectedParticipantB,
@@ -48,6 +52,9 @@ export function TournamentDetailPage() {
     setEditingLogoParticipant,
     setIsShareAccessOpen,
     setIsResetConfirmOpen,
+    setIsPrizeModalOpen,
+    handleDraftPrizeChange,
+    handleSilentUpdateSettings,
     handleUpdateSettings,
     handleAddParticipants,
     handleRemoveParticipant,
@@ -57,6 +64,7 @@ export function TournamentDetailPage() {
     handleStartTournament,
     handleResetBracket,
     handleSaveScore,
+    handleSavePreviewMatch,
     handleCopyShareLink,
     handleUpdateVisibility,
     handleCopyEditLink,
@@ -87,6 +95,9 @@ export function TournamentDetailPage() {
   }
 
   const isBilliard = getGameProfile(tournament.game).key === 'billiard'
+  const prizePool = getPrizePool(tournament.metadata)
+  const prizeCurrency = getPrizeCurrency(tournament.metadata)
+  const prizeDistribution = getPrizeDistribution(tournament.metadata)
 
   return (
     <div className="space-y-6">
@@ -94,9 +105,10 @@ export function TournamentDetailPage() {
         <div className="space-y-1.5">
           <Link
             to={tournament.gameId ? `/games/${tournament.gameId}` : '/'}
-            className="font-mono text-[11px] text-slate-400 hover:text-indigo-400"
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-400 hover:text-indigo-400"
           >
-            ← Daftar Turnamen {tournament.game}
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Daftar Turnamen {tournament.game}</span>
           </Link>
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <h1 className="font-display text-2xl font-extrabold uppercase tracking-wide text-white sm:text-3xl">
@@ -129,9 +141,9 @@ export function TournamentDetailPage() {
             <span>
               {getGameProfile(tournament.game).key === 'billiard'
                 ? (() => {
-                    const meta = getBilliardTournamentMetadata(tournament.metadata)
-                    return `${meta.discipline} • Race to ${meta.defaultRaceTo}`
-                  })()
+                  const meta = getBilliardTournamentMetadata(tournament.metadata)
+                  return `${meta.discipline} • Race to ${meta.defaultRaceTo}`
+                })()
                 : tournament.scoreFormat === 'best-of'
                   ? `Best of ${tournament.bestOf ?? 3}`
                   : 'Skor Angka'}
@@ -150,6 +162,15 @@ export function TournamentDetailPage() {
               <>
                 <span>•</span>
                 <span>Perebutan Juara 3</span>
+              </>
+            ) : null}
+            {prizePool ? (
+              <>
+                <span>•</span>
+                <span className="inline-flex items-center gap-1 font-mono font-semibold text-amber-300">
+                  <Trophy className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{prizePool}</span>
+                </span>
               </>
             ) : null}
           </div>
@@ -178,19 +199,7 @@ export function TournamentDetailPage() {
                   title="Reset Bracket kembali ke Draft"
                   className="w-8 px-0"
                 >
-                  <svg
-                    className="h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                    <path d="M3 3v5h5" />
-                  </svg>
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 </Button>
               ) : null}
             </>
@@ -220,13 +229,22 @@ export function TournamentDetailPage() {
               onRemoveParticipant={handleRemoveParticipant}
               onEditParticipantLogo={setEditingLogoParticipant}
             />
+            <DraftPrizePool
+              tournament={tournament}
+              previewMatches={previewMatches}
+              participantCount={participants.length}
+              isBusy={isBusy}
+              autoSave
+              onDraftChange={handleDraftPrizeChange}
+              onUpdateSettings={handleSilentUpdateSettings}
+            />
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-semibold text-white">Preview Bracket</h2>
                   <p className="text-xs text-slate-400">
                     Drag &amp; drop tim di ronde pertama untuk menukar posisi seeding, atau klik
-                    Acak Seeding.
+                    kartu pertandingan untuk mengatur Race to, meja &amp; jadwal.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -248,7 +266,8 @@ export function TournamentDetailPage() {
                 participants={participants}
                 matches={previewMatches}
                 matchGames={[]}
-                editable={false}
+                editable
+                onSelectMatch={setSelectedMatch}
                 onSwapParticipants={handleSwapParticipants}
               />
             </div>
@@ -280,7 +299,24 @@ export function TournamentDetailPage() {
         )
       ) : (
         <div className="space-y-6">
-          <StandingsBanner matches={matches} participants={participants} />
+          <StandingsBanner
+            matches={matches}
+            participants={participants}
+            prizePool={prizePool}
+            prizeCurrency={prizeCurrency}
+            prizeDistribution={prizeDistribution}
+            actionSlot={
+              canEdit ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setIsPrizeModalOpen(true)}
+                >
+                  {prizePool ? 'Edit Prizepool' : 'Atur Prizepool'}
+                </Button>
+              ) : null
+            }
+          />
           <ParticipantsGrid participants={participants} />
 
           <div className="space-y-3">
@@ -322,9 +358,12 @@ export function TournamentDetailPage() {
             tournamentMetadata={tournament.metadata}
             scoreFormat={tournament.scoreFormat}
             bestOf={tournament.bestOf}
+            scheduleOnly={tournament.status === 'draft'}
             isSaving={isBusy}
             onClose={() => setSelectedMatch(null)}
-            onSubmit={handleSaveScore}
+            onSubmit={
+              tournament.status === 'draft' ? handleSavePreviewMatch : handleSaveScore
+            }
           />
         </>
       ) : isBilliard ? (
@@ -353,6 +392,27 @@ export function TournamentDetailPage() {
           onRegenerateEditLink={handleRegenerateEditLink}
           onRemoveEditor={handleRemoveEditor}
         />
+      ) : null}
+
+      {canEdit ? (
+        <Modal
+          isOpen={isPrizeModalOpen}
+          size="lg"
+          title="Atur Prizepool"
+          description="Atur mata uang, total prizepool, dan rincian hadiah per peringkat."
+          onClose={() => setIsPrizeModalOpen(false)}
+        >
+          <DraftPrizePool
+            tournament={tournament}
+            previewMatches={matches}
+            participantCount={participants.length}
+            isBusy={isBusy}
+            onUpdateSettings={async (input) => {
+              await handleUpdateSettings(input)
+              setIsPrizeModalOpen(false)
+            }}
+          />
+        </Modal>
       ) : null}
 
       {canEdit ? (
